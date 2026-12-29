@@ -70,6 +70,7 @@ img{image-rendering:pixelated;display:block}
 .volti{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
 .volti button{margin:4px;background:#cfe6c8;box-shadow:0 -4px 0 var(--ink),0 4px 0 var(--ink),-4px 0 0 var(--ink),4px 0 0 var(--ink);height:52px;overflow:hidden;display:grid;justify-items:center;position:relative}
 .volti button[aria-pressed=true]{background:var(--giallo)}
+.volti.scelta{gap:12px;padding:4px}.volti.scelta button[aria-pressed=true]{outline:5px solid var(--giallo);outline-offset:3px;z-index:1}.volti.scelta button[aria-pressed=false]{filter:brightness(.72)}
 .volti img{width:72px;height:87px;position:absolute;left:50%;top:-4px;margin-left:-36px}
 .volti .no img,.fig .no{filter:brightness(0) opacity(.6)}
 .fig{display:grid;grid-template-columns:minmax(120px,42%) 1fr;flex:1 1 auto;max-height:330px}
@@ -157,6 +158,8 @@ input{font-weight:700}.gruppi{display:grid;gap:13px}.scelta{display:grid;gap:6px
 .slot img{width:24px}.slot em{position:absolute;left:2px;bottom:0;height:4px;background:var(--giallo)}.slot .max{outline:2px solid var(--giallo)}.slot .evo{background:var(--rosso)}
 #boss{position:absolute;left:14px;right:14px;top:calc(122px + var(--st));max-width:520px;margin:auto;display:none;text-align:center;font-weight:700;font-size:17px}
 #boss div{height:15px;background:var(--ink);padding:3px;margin-top:3px}#boss i{display:block;height:100%;background:var(--rosso)}
+#spett{position:absolute;left:0;right:0;bottom:calc(6% + var(--sb));display:flex;justify-content:center;align-items:center;gap:14px;text-align:center;font-size:19px;font-weight:700}#spett span{min-width:180px}#spett small{display:block;font-size:15px}#spett button{pointer-events:auto;width:54px;height:54px;font-size:24px;font-weight:700;color:var(--ink);text-shadow:none;background:var(--giallo);box-shadow:0 -4px 0 var(--ink),0 4px 0 var(--ink),-4px 0 0 var(--ink),4px 0 0 var(--ink)}
+#hud .pronta{animation:pronta .7s steps(2) infinite}@keyframes pronta{50%{background:var(--giallo)}}
 #avviso{position:absolute;left:12px;right:12px;top:24%;text-align:center;font-weight:700;font-size:26px;line-height:1.1;opacity:0;transition:opacity .25s}
 #avviso small{display:block;font-size:17px;margin-top:6px}
 #aiuto{position:absolute;left:20px;right:20px;bottom:calc(9% + var(--sb));text-align:center;font-size:18px;font-weight:700;transition:opacity .4s}
@@ -170,7 +173,7 @@ input{font-weight:700}.gruppi{display:grid;gap:13px}.scelta{display:grid;gap:6px
   <div><div id="tempo">0:00</div><div id="evento"></div></div>
   <div class="dx"><div class="conti"><span id="nmon"></span><span id="nko"></span></div><button id="bpausa" data-act="pausa" aria-label="Pausa"></button></div></div>
  <div id="boss"><span id="bnome"></span><div><i id="bvita"></i></div></div>
- <div id="avviso" role="status"></div><div id="aiuto"></div>
+ <div id="avviso" role="status"></div><div id="aiuto"></div><div id="spett"></div>
 </div>
 <div id="traguardo" role="status"></div>
 <div id="joy"><i></i></div>
@@ -209,7 +212,7 @@ const FUORI=true;
 /* =====================================================================
    FISCHIO FINALE
    Per aggiungere contenuti basta allungare gli elenchi qui sotto:
-   PERSONAGGI, MOSSE, ARMI, IMPRESE, POTENZIAMENTI, NEMICI, BOSS, STAGE, NEGOZIO,
+   PERSONAGGI, MOSSE, ARMI, COPPIE, POTENZIAMENTI, NEMICI, BOSS, STAGE, NEGOZIO,
    EVENTI, OBIETTIVI.
    ===================================================================== */
 
@@ -276,110 +279,99 @@ const MOSSE = {
 };
 
 /* ---------- ARMI ----------
-   livelli: 5 voci, evo: valori dell'evoluzione. usa(L,w): cosa succede a ogni attacco.
+   livelli: 7 voci, evo: valori dell'evoluzione. usa(L,w): cosa succede a ogni attacco.
    figurina: si sblocca trovandola. costo: si sblocca nel negozio. */
 const ARMI = {
   pallone:{ nome:'Pallone', testo:'Rimbalza da un nemico all\'altro',
-    livelli:[ {n:1,d:14,rimb:3,cd:1.15}, {n:1,d:19,rimb:4,cd:1.1,t:'Più danno, un rimbalzo in più'}, {n:2,d:19,rimb:4,cd:1.1,t:'Due palloni per volta'}, {n:2,d:28,rimb:6,cd:1,t:'Più danno, due rimbalzi in più'}, {n:3,d:34,rimb:7,cd:.95,t:'Tre palloni per volta'} ],
+    livelli:[ {n:1,d:14,rimb:3,cd:1.15}, {n:1,d:19,rimb:4,cd:1.1,t:'Più danno, un rimbalzo in più'}, {n:2,d:19,rimb:4,cd:1.1,t:'Due palloni per volta'}, {n:2,d:28,rimb:6,cd:1,t:'Più danno, due rimbalzi in più'}, {n:3,d:34,rimb:7,cd:.95,t:'Tre palloni per volta'}, {n:3,d:42,rimb:8,cd:.9,t:'Più danno, un rimbalzo in più'}, {n:4,d:47,rimb:9,cd:.88,t:'Quattro palloni per volta'} ],
     evo:{ nome:'Pallone infuocato', testo:'Quattro palloni di fuoco che esplodono a ogni rimbalzo', n:4,d:24,rimb:9,cd:.95,scoppio:22 },
     usa(L){ const v=nemiciVicini(R.x,R.y,190,L.n); if(!v.length) return false;
       for(let i=0;i<L.n;i++){ const e=v[i%v.length], a=Math.atan2(e.y-R.y,e.x-R.x)+(i>=v.length?rnd(-.5,.5):0);
         tiro({k:'palla',arma:'pallone',x:R.x,y:R.y-6,vx:Math.cos(a)*215,vy:Math.sin(a)*215,r:6*R.s.area,d:L.d,vita:2.6*R.s.durata,rimb:L.rimb,scoppio:L.scoppio||0}); }
       suona('calcio'); } },
   punizione:{ nome:'Punizione a giro', testo:'Traiettoria curva che attraversa i nemici',
-    livelli:[ {n:1,d:18,cd:1.3}, {n:2,d:18,cd:1.3,t:'Due tiri per volta'}, {n:2,d:25,cd:1.2,t:'Più danno e più ritmo'}, {n:3,d:27,cd:1.2,t:'Tre tiri per volta'}, {n:4,d:33,cd:1.1,t:'Quattro tiri, più danno'} ],
-    evo:{ nome:'Tiro a effetto totale', testo:'Dieci palloni a spirale in ogni direzione', n:10,d:40,cd:1.25,spirale:1 },
+    livelli:[ {n:1,d:18,cd:1.3}, {n:2,d:18,cd:1.3,t:'Due tiri per volta'}, {n:2,d:25,cd:1.2,t:'Più danno e più ritmo'}, {n:3,d:27,cd:1.2,t:'Tre tiri per volta'}, {n:4,d:33,cd:1.1,t:'Quattro tiri, più danno'}, {n:4,d:41,cd:1.05,t:'Più danno e più ritmo'}, {n:5,d:46,cd:1,t:'Cinque tiri per volta'} ],
+    evo:{ nome:'Tiro a effetto totale', testo:'Dieci palloni a spirale in ogni direzione', n:10,d:58,cd:1.15,spirale:1 },
     usa(L){ const e=nemiciVicini(R.x,R.y,220,1)[0]; if(!e) return false;
       const b=Math.atan2(e.y-R.y,e.x-R.x);
       for(let i=0;i<L.n;i++){ const s=i%2?-1:1, a=L.spirale? b+i*TAU/L.n : b-s*(.75+(i>>1)*.28);
         tiro({k:'giro',arma:'punizione',x:R.x,y:R.y-6,vx:Math.cos(a)*195,vy:Math.sin(a)*195,giro:L.spirale?2.3:s*(1.75+(i>>1)*.55),r:(L.spirale?10:8)*R.s.area,d:L.d,vita:(L.spirale?1.5:1.15)*R.s.durata,tutti:1}); }
       suona('giro'); } },
   scivolata:{ nome:'Scivolata', testo:'Travolge chi è davanti',
-    livelli:[ {d:27,lun:66,lar:17,cd:1.1,dir:1}, {d:34,lun:74,lar:18,cd:1.05,dir:1,t:'Più lunga e più dura'}, {d:38,lun:76,lar:19,cd:1.05,dir:2,t:'Colpisce anche alle spalle'}, {d:51,lun:82,lar:22,cd:.95,dir:2,t:'Più danno e più ritmo'}, {d:64,lun:92,lar:25,cd:.9,dir:2,t:'Più danno, più larga'} ],
-    evo:{ nome:'Carro armato', testo:'Travolge in quattro direzioni e assorbe il 15% dei danni', d:72,lun:108,lar:28,cd:.85,dir:4,difesa:.15 },
+    livelli:[ {d:27,lun:66,lar:17,cd:1.1,dir:1}, {d:34,lun:74,lar:18,cd:1.05,dir:1,t:'Più lunga e più dura'}, {d:38,lun:76,lar:19,cd:1.05,dir:2,t:'Colpisce anche alle spalle'}, {d:51,lun:82,lar:22,cd:.95,dir:2,t:'Più danno e più ritmo'}, {d:64,lun:92,lar:25,cd:.9,dir:2,t:'Più danno, più larga'}, {d:76,lun:98,lar:27,cd:.85,dir:2,t:'Più danno e più ritmo'}, {d:90,lun:106,lar:30,cd:.8,dir:2,t:'Più danno, più lunga'} ],
+    evo:{ nome:'Carro armato', testo:'Travolge in quattro direzioni e assorbe il 15% dei danni', d:122,lun:116,lar:32,cd:.75,dir:4,difesa:.15 },
     usa(L){ const lun=L.lun*R.s.area; let a=Math.atan2(R.fy,R.fx); const v=nemiciVicini(R.x,R.y,lun*1.25,12);
       if(v.length && !v.some(e=>Math.abs(diffAng(Math.atan2(e.y-R.y,e.x-R.x),a))<.7)) a=Math.atan2(v[0].y-R.y,v[0].x-R.x);
       for(let i=0;i<L.dir;i++){ const b=a+i*TAU/L.dir; R.scivoli.push({x:R.x,y:R.y,dx:Math.cos(b),dy:Math.sin(b),lun,lar:L.lar*R.s.area,t:0,T:.3,d:L.d,visti:new Set(),evo:L.dir>3}); }
       suona('scivolata'); } },
   cartellino:{ nome:'Cartellino rosso', testo:'Elimina un nemico comune, danno alto ai boss', figurina:'cartellino',
-    livelli:[ {n:1,d:90,cd:2.1}, {n:1,d:120,cd:1.75,t:'Più danno ai boss, più ritmo'}, {n:2,d:130,cd:1.75,t:'Due cartellini per volta'}, {n:2,d:170,cd:1.4,t:'Più danno ai boss, più ritmo'}, {n:3,d:200,cd:1.25,t:'Tre cartellini per volta'} ],
-    evo:{ nome:'Espulsione di massa', testo:'Espelle dodici nemici in un colpo solo', n:12,d:480,cd:1.9,massa:1 },
+    livelli:[ {n:1,d:90,cd:2.1}, {n:1,d:120,cd:1.75,t:'Più danno ai boss, più ritmo'}, {n:2,d:130,cd:1.75,t:'Due cartellini per volta'}, {n:2,d:170,cd:1.4,t:'Più danno ai boss, più ritmo'}, {n:3,d:200,cd:1.25,t:'Tre cartellini per volta'}, {n:3,d:240,cd:1.15,t:'Più danno ai boss, più ritmo'}, {n:4,d:270,cd:1.05,t:'Quattro cartellini per volta'} ],
+    evo:{ nome:'Espulsione di massa', testo:'Espelle dodici nemici in un colpo solo', n:12,d:620,cd:1.65,massa:1 },
     usa(L){ const v=nemiciVicini(R.x,R.y,215,60); if(!v.length) return false;
       v.sort((a,b)=>(b.boss?1e6:b.hp)-(a.boss?1e6:a.hp));
       for(let i=0;i<Math.min(L.n,v.length);i++){ const a=rnd(TAU);
         tiro({k:'rosso',arma:'cartellino',x:R.x,y:R.y-12,vx:Math.cos(a)*60,vy:Math.sin(a)*60-40,r:7,d:L.d,vita:2.5,bers:v[i]}); }
       if(L.massa) lampo('#e5352f',.25); suona('cartellino'); } },
   fischietto:{ nome:'Fischietto', testo:'Onda che respinge tutti',
-    livelli:[ {d:16,R:62,cd:1.95}, {d:21,R:68,cd:1.95,t:'Più danno e più raggio'}, {d:27,R:76,cd:1.9,t:'Rallenta più a lungo, più danno',lento:1.2}, {d:35,R:86,cd:1.8,t:'Più raggio e più danno',lento:1.3}, {d:45,R:98,cd:1.65,t:'Più danno e più raggio',lento:1.6} ],
-    evo:{ nome:'Triplice fischio', testo:'Tre onde di fila che bloccano i nemici', d:44,R:126,cd:2,onde:3,stordisce:.7,lento:2 },
+    livelli:[ {d:16,R:62,cd:1.95}, {d:21,R:68,cd:1.95,t:'Più danno e più raggio'}, {d:27,R:76,cd:1.9,t:'Rallenta più a lungo, più danno',lento:1.2}, {d:35,R:86,cd:1.8,t:'Più raggio e più danno',lento:1.3}, {d:45,R:98,cd:1.65,t:'Più danno e più raggio',lento:1.6}, {d:55,R:106,cd:1.55,t:'Più danno e più ritmo',lento:1.7}, {d:66,R:116,cd:1.45,t:'Più danno e più raggio',lento:1.8} ],
+    evo:{ nome:'Triplice fischio', testo:'Tre onde di fila che bloccano i nemici', d:62,R:132,cd:1.9,onde:3,stordisce:.7,lento:2 },
     usa(L){ for(let i=0;i<(L.onde||1);i++) R.onde.push({r:6,R:L.R*R.s.area,att:i*.24,d:L.d,visti:new Set(),lento:(L.lento||.8)*R.s.durata,stord:(L.stordisce||0)*R.s.durata,evo:!!L.onde});
       suona(L.onde?'triplice':'fischio'); } },
   guanti:{ nome:'Guanti da portiere', testo:'Girano attorno a te e parano i cartellini',
-    livelli:[ {n:2,d:20,R:45,dur:3.2,cd:1.6}, {n:3,d:26,R:48,dur:3.4,cd:1.6,t:'Un guanto in più'}, {n:3,d:34,R:53,dur:3.8,cd:1.4,t:'Più danno, durano di più'}, {n:4,d:45,R:58,dur:4.2,cd:1.3,t:'Un guanto in più'}, {n:5,d:58,R:64,dur:4.6,cd:1.1,t:'Un guanto in più, più danno'} ],
+    livelli:[ {n:2,d:20,R:45,dur:3.2,cd:1.6}, {n:3,d:26,R:48,dur:3.4,cd:1.6,t:'Un guanto in più'}, {n:3,d:34,R:53,dur:3.8,cd:1.4,t:'Più danno, durano di più'}, {n:4,d:45,R:58,dur:4.2,cd:1.3,t:'Un guanto in più'}, {n:5,d:58,R:64,dur:4.6,cd:1.1,t:'Un guanto in più, più danno'}, {n:5,d:70,R:68,dur:5,cd:1,t:'Più danno, durano di più'}, {n:6,d:82,R:72,dur:5.4,cd:.9,t:'Un guanto in più, più danno'} ],
     evo:{ nome:'Saracinesca', testo:'Otto guanti sempre attivi, ogni parata può curarti', n:8,d:115,R:82,dur:1e9,cd:0,cura:1 },
     usa(L,w){ w.attivi=L.dur*R.s.durata; w.t=w.attivi; suona('guanti'); } },
   bandierina:{ nome:'Bandierina', testo:'Vola dritta e infilza tutti quelli in fila',
-    livelli:[ {n:1,d:14,cd:1}, {n:1,d:19,cd:.92,t:'Più danno e più ritmo'}, {n:2,d:20,cd:.92,t:'Due bandierine per volta'}, {n:2,d:28,cd:.85,t:'Più danno e più ritmo'}, {n:3,d:33,cd:.8,t:'Tre bandierine per volta'} ],
-    evo:{ nome:'Selva di bandierine', testo:'Dodici bandierine a raggiera che infilzano tutto', n:12,d:42,cd:1,raggiera:1 },
+    livelli:[ {n:1,d:14,cd:1}, {n:1,d:19,cd:.92,t:'Più danno e più ritmo'}, {n:2,d:20,cd:.92,t:'Due bandierine per volta'}, {n:2,d:28,cd:.85,t:'Più danno e più ritmo'}, {n:3,d:33,cd:.8,t:'Tre bandierine per volta'}, {n:3,d:40,cd:.75,t:'Più danno e più ritmo'}, {n:4,d:44,cd:.72,t:'Quattro bandierine per volta'} ],
+    evo:{ nome:'Selva di bandierine', testo:'Dodici bandierine a raggiera che infilzano tutto', n:12,d:62,cd:.95,raggiera:1 },
     usa(L){ const e=nemiciVicini(R.x,R.y,230,1)[0]; if(!e) return false; const b=Math.atan2(e.y-R.y,e.x-R.x);
       for(let i=0;i<L.n;i++){ const a=L.raggiera?b+i*TAU/L.n:b+(i-(L.n-1)/2)*.2; tiro({k:'asta',arma:'bandierina',x:R.x,y:R.y-6,vx:Math.cos(a)*330,vy:Math.sin(a)*330,r:7*R.s.area,d:L.d,vita:.85*R.s.durata,tutti:1}); }
       suona('giro'); } },
   rimessa:{ nome:'Rimessa lunga', testo:'Il pallone va, torna indietro e colpisce due volte',
-    livelli:[ {n:1,d:14,cd:1.6,giri:0}, {n:1,d:20,cd:1.5,giri:0,t:'Più danno e più ritmo'}, {n:2,d:20,cd:1.5,giri:0,t:'Due rimesse per volta'}, {n:2,d:27,cd:1.35,giri:0,t:'Più danno e più ritmo'}, {n:3,d:31,cd:1.25,giri:0,t:'Tre rimesse per volta'} ],
-    evo:{ nome:'Palla avvelenata', testo:'Tre palloni pesanti che ripartono da soli a ogni ritorno', n:3,d:35,cd:2.2,giri:2,grande:1.6 },
+    livelli:[ {n:1,d:14,cd:1.6,giri:0}, {n:1,d:20,cd:1.5,giri:0,t:'Più danno e più ritmo'}, {n:2,d:20,cd:1.5,giri:0,t:'Due rimesse per volta'}, {n:2,d:27,cd:1.35,giri:0,t:'Più danno e più ritmo'}, {n:3,d:31,cd:1.25,giri:0,t:'Tre rimesse per volta'}, {n:3,d:38,cd:1.15,giri:0,t:'Più danno e più ritmo'}, {n:4,d:42,cd:1.1,giri:0,t:'Quattro rimesse per volta'} ],
+    evo:{ nome:'Palla avvelenata', testo:'Quattro palloni pesanti che ripartono da soli a ogni ritorno', n:4,d:52,cd:2.1,giri:2,grande:1.6 },
     usa(L){ const v=nemiciVicini(R.x,R.y,200,L.n*3); if(!v.length) return false;
       for(let i=0;i<L.n;i++){ const e=v[(i*3)%v.length],a=Math.atan2(e.y-R.y,e.x-R.x)+(i?rnd(-.3,.3):0); tiro({k:'rimessa',arma:'rimessa',x:R.x,y:R.y-8,a,vx:0,vy:0,r:9*R.s.area*(L.grande||1),d:L.d,vita:9,andata:.55*R.s.durata,giri:L.giri}); }
       suona('calcio'); } },
   fumogeno:{ nome:'Fumogeno', testo:'Una nuvola che brucia e rallenta chi ci passa', costo:800,
-    livelli:[ {n:1,d:7,R:34,dur:3.2,cd:2.6}, {n:1,d:9,R:38,dur:3.4,cd:2.5,t:'Più danno e più larga'}, {n:2,d:9,R:38,dur:3.6,cd:2.5,t:'Due fumogeni per volta'}, {n:2,d:11,R:41,dur:4,cd:2.3,t:'Più danno, dura di più'}, {n:3,d:12,R:43,dur:4.2,cd:2.2,t:'Tre fumogeni per volta'} ],
-    evo:{ nome:'Coreografia', testo:'La curva intera accende i fumogeni: cinque nuvole enormi', n:5,d:12,R:50,dur:4.6,cd:2.2,colori:1 },
+    livelli:[ {n:1,d:7,R:34,dur:3.2,cd:2.6}, {n:1,d:9,R:38,dur:3.4,cd:2.5,t:'Più danno e più larga'}, {n:2,d:9,R:38,dur:3.6,cd:2.5,t:'Due fumogeni per volta'}, {n:2,d:11,R:41,dur:4,cd:2.3,t:'Più danno, dura di più'}, {n:3,d:12,R:43,dur:4.2,cd:2.2,t:'Tre fumogeni per volta'}, {n:3,d:13,R:45,dur:4.3,cd:2.15,t:'Più danno e più larga'}, {n:4,d:13,R:46,dur:4.4,cd:2.1,t:'Quattro fumogeni per volta'} ],
+    evo:{ nome:'Coreografia', testo:'La curva intera accende i fumogeni: cinque nuvole enormi', n:5,d:22,R:58,dur:4.8,cd:2.1,colori:1 },
     usa(L){ const v=nemiciVicini(R.x,R.y,190,60); if(!v.length) return false;
       for(let i=0;i<L.n;i++){ const e=scegli(v); R.nubi.push({x:e.x+rnd(-12,12),y:e.y+rnd(-12,12),r:L.R*R.s.area,t:0,dur:L.dur*R.s.durata,d:L.d,b:0,c:L.colori?i%3:0}); }
       suona('scivolata'); } },
   spray:{ nome:'Spray miracoloso', testo:'Getto gelido davanti a te: ferisce e blocca', costo:1500,
-    livelli:[ {d:18,R:74,ap:.55,cd:1.8,gelo:.6}, {d:27,R:80,ap:.6,cd:1.7,gelo:.7,t:'Più danno e più lungo'}, {d:38,R:88,ap:.7,cd:1.6,gelo:.8,t:'Più danno e più largo'}, {d:52,R:94,ap:.8,cd:1.5,gelo:.95,t:'Più danno, blocca di più'}, {d:68,R:102,ap:.95,cd:1.35,gelo:1.1,t:'Più danno, più largo'} ],
-    evo:{ nome:'Era glaciale', testo:'Gela tutto intorno a te: chi è bloccato subisce metà danno in più', d:78,R:118,ap:4,cd:1.7,gelo:1.5,fragile:1 },
+    livelli:[ {d:18,R:74,ap:.55,cd:1.8,gelo:.6}, {d:27,R:80,ap:.6,cd:1.7,gelo:.7,t:'Più danno e più lungo'}, {d:38,R:88,ap:.7,cd:1.6,gelo:.8,t:'Più danno e più largo'}, {d:52,R:94,ap:.8,cd:1.5,gelo:.95,t:'Più danno, blocca di più'}, {d:68,R:102,ap:.95,cd:1.35,gelo:1.1,t:'Più danno, più largo'}, {d:82,R:108,ap:1.05,cd:1.25,gelo:1.2,t:'Più danno e più ritmo'}, {d:96,R:114,ap:1.2,cd:1.15,gelo:1.3,t:'Più danno, più largo'} ],
+    evo:{ nome:'Era glaciale', testo:'Gela tutto intorno a te: chi è bloccato subisce metà danno in più', d:100,R:124,ap:4,cd:1.7,gelo:1.5,fragile:1 },
     usa(L){ const RR=L.R*R.s.area,e=nemiciVicini(R.x,R.y,RR,1)[0]; if(!e) return false; const a=Math.atan2(e.y-R.y,e.x-R.x);
       R.getti.push({a,ap:L.ap,R:RR,t:.35}); vicino(R.x,R.y,RR,(q,dx,dy)=>{ if(L.ap<3&&Math.abs(diffAng(Math.atan2(dy,dx),a))>L.ap)return; q.stord=Math.max(q.stord,L.gelo*R.s.durata);if(L.fragile)q.fragile=R.t+L.gelo*R.s.durata;ferisci(q,L.d,'spray',dx*.6,dy*.6); }); suona('spray'); } },
   rovesciata:{ nome:'Rovesciata', testo:'Il pallone sale, poi piomba dove c\'è più folla', costo:2800,
-    livelli:[ {n:1,d:34,R:34,cd:1.9}, {n:1,d:46,R:38,cd:1.8,t:'Più danno e più scoppio'}, {n:2,d:40,R:38,cd:1.8,t:'Due palloni per volta'}, {n:2,d:54,R:43,cd:1.65,t:'Più danno e più scoppio'}, {n:3,d:60,R:46,cd:1.55,t:'Tre palloni per volta'} ],
-    evo:{ nome:'Pioggia di gol', testo:'Otto palloni cadono dal cielo uno dietro l\'altro', n:8,d:56,R:52,cd:1.7,fuoco:1 },
+    livelli:[ {n:1,d:34,R:34,cd:1.9}, {n:1,d:46,R:38,cd:1.8,t:'Più danno e più scoppio'}, {n:2,d:40,R:38,cd:1.8,t:'Due palloni per volta'}, {n:2,d:54,R:43,cd:1.65,t:'Più danno e più scoppio'}, {n:3,d:60,R:46,cd:1.55,t:'Tre palloni per volta'}, {n:3,d:74,R:49,cd:1.45,t:'Più danno e più ritmo'}, {n:4,d:80,R:51,cd:1.4,t:'Quattro palloni per volta'} ],
+    evo:{ nome:'Pioggia di gol', testo:'Otto palloni cadono dal cielo uno dietro l\'altro', n:8,d:86,R:56,cd:1.6,fuoco:1 },
     usa(L){ const v=nemiciVicini(R.x,R.y,210,120); if(!v.length) return false;
       for(let i=0;i<L.n;i++){ let m=null,mv=-1;for(let k=0;k<5;k++){const e=scegli(v);let q=e.boss?6:0;for(const o of v)if(Math.abs(o.x-e.x)<34&&Math.abs(o.y-e.y)<34)q++;if(q>mv){mv=q;m=e}} R.bombe.push({x:m.x+rnd(-8,8),y:m.y+rnd(-8,8),t:-i*.1,T:.7,r:L.R*R.s.area,d:L.d,fuoco:L.fuoco}); }
       suona('calcio'); } },
   mascotte:{ nome:'Mascotte', testo:'Un orso in tuta che carica i nemici al posto tuo', costo:4500,
-    livelli:[ {n:1,d:17,vel:115,cd:.45}, {n:1,d:25,vel:122,cd:.42,t:'Più danno, più veloce'}, {n:2,d:25,vel:122,cd:.42,t:'Arriva una seconda mascotte'}, {n:2,d:36,vel:130,cd:.38,t:'Più danno, più veloce'}, {n:3,d:45,vel:135,cd:.36,t:'Arriva la terza mascotte'} ],
-    evo:{ nome:'Mascotte gigante', testo:'Un orso enorme che calpesta interi gruppi', n:1,d:135,vel:125,cd:.42,gigante:1 } },
+    livelli:[ {n:1,d:17,vel:115,cd:.45}, {n:1,d:25,vel:122,cd:.42,t:'Più danno, più veloce'}, {n:2,d:25,vel:122,cd:.42,t:'Arriva una seconda mascotte'}, {n:2,d:36,vel:130,cd:.38,t:'Più danno, più veloce'}, {n:3,d:45,vel:135,cd:.36,t:'Arriva la terza mascotte'}, {n:3,d:56,vel:142,cd:.33,t:'Più danno, più veloci'}, {n:4,d:62,vel:146,cd:.32,t:'Arriva la quarta mascotte'} ],
+    evo:{ nome:'Mascotte gigante', testo:'Un orso enorme che calpesta interi gruppi', n:1,d:185,vel:135,cd:.42,gigante:1 } },
 };
 
-/* ---------- IMPRESE SEGRETE ----------
-   ATTENZIONE, ANTICIPAZIONI: qui c'è scritto come si evolve ogni arma.
-   Contano solo con l'arma al livello 5. passo(dt,q) restituisce l'avanzamento da 0 a 1; q è la memoria dell'impresa. */
-const IMPRESE = {
-  pallone:{ soffiata:'Undici metri. Silenzio. Il portiere ti guarda.', come:'Tre secondi sul dischetto del rigore',
-    passo(dt,q){ q.t=campoR.dischi.some(p=>dista(p)<17)?(q.t||0)+dt:Math.max(0,(q.t||0)-dt*2); return q.t/3; } },
-  punizione:{ soffiata:'Il campo ha quattro spigoli. Un artista li conosce tutti.', come:'Toccare i quattro angoli del campo',
-    passo(dt,q){ q.v=q.v||[]; campoR.angoli.forEach((p,i)=>{ if(!q.v.includes(i)&&dista(p)<24){q.v.push(i);if(q.v.length<4)indizio()} }); return q.v.length/4; } },
-  scivolata:{ soffiata:'Chi si ferma è perduto. Chi si fa toccare, pure.', come:'Trenta secondi di corsa senza fermarti né farti colpire',
-    passo(dt,q){ if(R.ferito!==q.f){q.f=R.ferito;q.t=0} q.s=R.mosso?0:(q.s||0)+dt; if(q.s>.35)q.t=0; q.t=(q.t||0)+dt; return q.t/30; } },
-  cartellino:{ soffiata:'Chi controlla i controllori?', come:'Battere otto arbitri',
-    passo(dt,q){ if(q.b===undefined)q.b=R.battuti.arbitro||0; return ((R.battuti.arbitro||0)-q.b)/8; } },
-  fischietto:{ soffiata:'Tutto comincia lì in mezzo. Meglio se in tanti.', come:'Tre secondi nel cerchio di centrocampo circondato da venti nemici',
-    passo(dt,q){ let n=0; if(dista(campoR.centro)<campoR.cerchio)for(const e of R.nem)if(!e.morto&&Math.hypot(e.x-R.x,e.y-R.y)<120)n++; q.t=n>=20?(q.t||0)+dt:Math.max(0,(q.t||0)-dt*.5); return q.t/3; } },
-  guanti:{ soffiata:'Ognuno ha una casa. La sua ha due pali e una traversa.', come:'Cinque secondi davanti alla porta, tra i pali',
-    passo(dt,q){ q.t=campoR.porte.some(p=>Math.abs(R.x-p[0])<44&&R.y>p[1]-22&&R.y<p[1]+26)?(q.t||0)+dt:Math.max(0,(q.t||0)-dt*2); return q.t/5; } },
-  bandierina:{ soffiata:'Riportala dove l\'hai presa, e resta a guardarla.', come:'Fermo quattro secondi in un angolo del campo',
-    passo(dt,q){ q.t=!R.mosso&&campoR.angoli.some(p=>dista(p)<26)?(q.t||0)+dt:Math.max(0,(q.t||0)-dt*2); return q.t/4; } },
-  rimessa:{ soffiata:'Vive sulla riga. Né dentro, né fuori.', come:'Otto secondi di corsa lungo la linea laterale',
-    passo(dt,q){ const c=campoR; const su=c.vert?Math.min(Math.abs(R.x-c.x),Math.abs(R.x-c.x-c.w))<15&&R.y>c.y&&R.y<c.y+c.h:Math.min(Math.abs(R.y-c.y),Math.abs(R.y-c.y-c.h))<15&&R.x>c.x&&R.x<c.x+c.w; q.t=su&&R.mosso?(q.t||0)+dt:Math.max(0,(q.t||0)-dt*1.5); return q.t/8; } },
-  fumogeno:{ soffiata:'La curva canta più forte quando sei a un passo dalla fine.', come:'Resistere otto secondi con meno di un terzo della vita',
-    passo(dt,q){ q.t=R.hp<R.s.vita*.34?(q.t||0)+dt:Math.max(0,(q.t||0)-dt); return q.t/8; } },
-  spray:{ soffiata:'Il ghiaccio non ha fretta e non si muove.', come:'Sei secondi immobile senza farti colpire',
-    passo(dt,q){ if(R.ferito!==q.f){q.f=R.ferito;q.t=0} q.t=R.mosso?0:(q.t||0)+dt; return q.t/6; } },
-  rovesciata:{ soffiata:'Trentacinque applausi in un respiro.', come:'Battere trentacinque nemici in tre secondi',
-    passo(dt,q){ q.l=q.l||[]; q.a=(q.a||0)+dt; if(q.a>.1){q.a=0;q.l.push(R.ko);if(q.l.length>30)q.l.shift()} return (R.ko-(q.l[0]??R.ko))/35; } },
-  mascotte:{ soffiata:'Ha caldo, è felice, e vuole fare il giro d\'onore. Anzi, cinque.', come:'Cinque giri di fila in tondo, sempre dallo stesso verso',
-    passo(dt,q){ const a=Math.atan2(R.fy,R.fx); let g=q.a===undefined?0:diffAng(a,q.a); q.a=a; if(!R.mosso){q.g=(q.g||0)*Math.pow(.2,dt);return Math.abs(q.g)/(TAU*5)} if(Math.sign(g)&&Math.sign(g)!==Math.sign(q.g||g)&&Math.abs(g)>.02)q.g=0; q.g=(q.g||0)*Math.pow(.98,dt)+g; return Math.abs(q.g)/(TAU*4.6); } },
+/* ---------- EVOLUZIONI A COPPIE ----------
+   ATTENZIONE, ANTICIPAZIONI: qui c'è scritto con chi si evolve ogni arma.
+   Servono tutte e due al livello massimo; poi il forziere di un mini boss contiene l'evoluzione. */
+const MAXL = 7;
+const COPPIE = {
+  pallone:{ con:'punizione', soffiata:'Chi lo calcia dritto invidia chi lo calcia storto.' },
+  punizione:{ con:'pallone', soffiata:'Ogni parabola ha bisogno di qualcosa che rimbalzi.' },
+  guanti:{ con:'rimessa', soffiata:'Dopo la parata, qualcuno deve pur ributtarla in campo.' },
+  rimessa:{ con:'guanti', soffiata:'Con le mani si può, ma solo in due casi. Questo è l\'altro.' },
+  bandierina:{ con:'fischietto', soffiata:'Lei si alza, lui soffia.' },
+  fischietto:{ con:'bandierina', soffiata:'Il fuorigioco non lo vede mai da solo.' },
+  scivolata:{ con:'fischietto', soffiata:'Un\'entrata così non resta mai in silenzio.' },
+  cartellino:{ con:'scivolata', soffiata:'Prima il fallo, poi il colore.' },
+  fumogeno:{ con:'bandierina', soffiata:'In curva non basta accendere: bisogna anche sventolare.' },
+  spray:{ con:'guanti', soffiata:'Le dita gelate chiedono qualcosa da indossare.' },
+  rovesciata:{ con:'pallone', soffiata:'Bella la capriola. Ma senza di lui è ginnastica.' },
+  mascotte:{ con:'punizione', soffiata:'Balla solo quando la palla gira intorno alla barriera.' },
 };
 const COSTO_SOFFIATA = 500;
 
@@ -424,24 +416,26 @@ const BOSS = {
     aspetto:{ pelle:'#e9b18c', stile:'berretto', capelli:'#e5352f', maglia:'#ffffff', maglia2:'#e5352f', motivo:'cerchi', pantaloni:'#30304a', calze:'#30304a', scarpe:'#fff', extra:['tamburo'], cattivo:1 } },
   terzino:{ nome:'Terzino di cemento', vita:3200, vel:46, danno:18, r:17, mosse:['carica','carica','urlo'], ogni:2.8, raggio:80,
     aspetto:{ pelle:'#c98656', stile:'calvo', capelli:'#222', barba:'#2a1a18', maglia:'#1f3f9e', maglia2:'#7fc4ff', motivo:'cerchi', pantaloni:'#f4f4f4', calze:'#1f3f9e', scarpe:'#222', largo:26, cattivo:1 } },
-  capoultras:{ nome:'Capo ultras', vita:14500, vel:48, danno:20, r:18, mosse:['fumogeni','carica','richiamo','ventaglio'], ogni:2.5, proiettile:'fumo', raggio:90, chiama:'ultras',
+  capoultras:{ nome:'Capo ultras', vita:10500, vel:48, danno:20, r:18, mosse:['fumogeni','carica','richiamo','ventaglio'], ogni:2.5, proiettile:'fumo', raggio:90, chiama:'ultras',
     aspetto:{ pelle:'#e9b18c', stile:'cappuccio', capelli:'#c22128', barba:'#5a2c1c', maglia:'#e5352f', maglia2:'#8f1720', pantaloni:'#1b1830', calze:'#1b1830', scarpe:'#fff', largo:28, extra:['sciarpa','megafono'], cattivo:1 } },
   quartouomo:{ nome:'Quarto uomo', vita:1000, vel:44, danno:15, r:15, mosse:['ventaglio','richiamo'], ogni:2.8, proiettile:'giallo', chiama:'arbitro', quanti:3,
     aspetto:{ pelle:'#f2c3a0', stile:'corti', capelli:'#8b8b99', maglia:'#ff3fa4', maglia2:'#1b1830', motivo:'colletto', pantaloni:'#1b1830', calze:'#1b1830', scarpe:'#1b1830', extra:['lavagna'], cattivo:1 } },
   preparatore:{ nome:'Preparatore atletico', vita:4200, vel:52, danno:19, r:16, mosse:['carica','carica','fumogeni'], ogni:2.3, proiettile:'borraccia', raggio:80,
     aspetto:{ pelle:'#a86c44', stile:'fascia', capelli:'#1c1420', fascia:'#e5352f', maglia:'#ff7a1a', maglia2:'#fff', motivo:'banda', pantaloni:'#1b1830', calze:'#fff', scarpe:'#38f0ff', largo:22, cattivo:1 } },
-  allenatore:{ nome:'Allenatore furioso', vita:19000, vel:50, danno:22, r:18, mosse:['spirale','carica','urlo','ventaglio','richiamo'], ogni:2.2, proiettile:'borraccia', raggio:100, chiama:'ala',
+  allenatore:{ nome:'Allenatore furioso', vita:12500, vel:50, danno:22, r:18, mosse:['spirale','carica','urlo','ventaglio','richiamo'], ogni:2.2, proiettile:'borraccia', raggio:100, chiama:'ala',
     aspetto:{ pelle:'#ff9c80', stile:'corti', capelli:'#d8d8e0', baffi:'#d8d8e0', maglia:'#2d3350', maglia2:'#ffffff', motivo:'giacca', pantaloni:'#2d3350', calze:'#2d3350', scarpe:'#111', largo:26, extra:['occhiali'], cattivo:1 } },
   redellaspiaggia:{ nome:'Re della spiaggia', vita:1300, vel:46, danno:17, r:15, mosse:['carica','ventaglio'], ogni:2.4, proiettile:'pallina', raggio:80,
     aspetto:{ pelle:'#a86c44', stile:'lunghi', capelli:'#ffd84a', maglia:'#a86c44', maglia2:'#8a5636', motivo:'tinta', pantaloni:'#12a39a', calze:'#a86c44', scarpe:'#a86c44', extra:['occhiali'], cattivo:1 } },
   granchio:{ nome:'Granchio gigante', vita:5200, vel:44, danno:20, r:20, mosse:['carica','urlo','carica','fumogeni'], ogni:2.1, raggio:95, disegno:'granchio',
     aspetto:{ maglia:'#e5352f', pantaloni:'#a81d23' } },
-  presidente:{ nome:'Presidente spendaccione', vita:23000, vel:48, danno:24, r:18, mosse:['ventaglio','richiamo','spirale','carica','urlo'], ogni:2, proiettile:'banconota', raggio:105, chiama:'paparazzo', quanti:4,
+  presidente:{ nome:'Presidente spendaccione', vita:14000, vel:48, danno:24, r:18, mosse:['ventaglio','richiamo','spirale','carica','urlo'], ogni:2, proiettile:'banconota', raggio:105, chiama:'paparazzo', quanti:4,
     aspetto:{ pelle:'#ff9c80', stile:'panama', capelli:'#ffffff', baffi:'#5a3420', maglia:'#fbfcf4', maglia2:'#3aa7e0', motivo:'giacca', pantaloni:'#fbfcf4', calze:'#fbfcf4', scarpe:'#a8642c', largo:28, extra:['occhiali','sigaro'], cattivo:1 } },
 };
 
 /* ---------- REGOLE ----------
    Una sola difficoltà: quella vera. Moltiplicano vita, danno e numero dei nemici. */
+// mini boss: secondo d'arrivo, quale dei due dello stage, quanto è più resistente del normale
+const MINI = [[180,0,1],[330,1,.7],[435,0,4],[525,1,1.3]];
 const REGOLE = { vita:1.6, danno:1.45, folla:1.35, monete:1 };
 
 /* ---------- STAGE ----------
@@ -461,7 +455,7 @@ const STAGE = [
       {n:80,mix:{ultras:4,ala:5,arbitro:.4}}, {n:84,mix:{ultras:7,difensore:2.6,arbitro:.8}}, {n:108,mix:{ultras:6,difensore:2.2,ala:3,arbitro:.7}}, {n:138,mix:{ultras:8,difensore:2.6,ala:3,arbitro:.8}}, {n:160,mix:{ultras:8,difensore:3.4,ala:4,arbitro:1}}, {n:65,mix:{ultras:6,ala:3}} ],
     figurine:[ {id:'bomber', x:1786, y:236, nome:'Tito Bombarda, numero 9', premio:'Sblocca il personaggio Bomber', personaggio:'bomber', indizio:'Alle spalle del tabellone segnapunti.'},
       {id:'monete2', x:168, y:1540, nome:'Il premio partita', premio:'500 monete', monete:500, indizio:'Chi parcheggia un furgone TV dentro uno stadio?'} ] },
-  { id:'spiaggia', nome:'Arena sul lungomare', testo:'Sabbia rovente, ombrelloni e gabbiani affamati', w:1960, h:1760, forza:1.8, bordi:{a:150,b:215,s:40,d:40}, campo:{x:450,y:480,w:1060,h:720}, porte:[[450,870],[1510,870]], richiede:'stadio',
+  { id:'spiaggia', nome:'Arena sul lungomare', testo:'Sabbia rovente, ombrelloni e gabbiani affamati', w:1960, h:1760, forza:1.65, bordi:{a:150,b:215,s:40,d:40}, campo:{x:450,y:480,w:1060,h:720}, porte:[[450,870],[1510,870]], richiede:'stadio',
     miniboss:['redellaspiaggia','granchio'], finale:'presidente', premio:1000,
     ondate:[ {n:18,mix:{ultras:8,gabbiano:1}}, {n:32,mix:{ultras:7,gabbiano:2}}, {n:42,mix:{ultras:6,ala:1.5,gabbiano:1.5}}, {n:46,mix:{ultras:6,bagnino:1,paparazzo:.5}}, {n:64,mix:{ultras:5,gabbiano:3,bagnino:1}},
       {n:84,mix:{gabbiano:6,ala:3,ultras:2}}, {n:86,mix:{ultras:6,bagnino:2,paparazzo:.8}}, {n:110,mix:{ultras:5,bagnino:2,gabbiano:3,paparazzo:.7}}, {n:140,mix:{ultras:6,bagnino:2.6,ala:3,gabbiano:2,paparazzo:.8}}, {n:165,mix:{ultras:6,bagnino:3.4,gabbiano:4,ala:3,paparazzo:1}}, {n:70,mix:{ultras:5,gabbiano:3}} ],
@@ -1025,7 +1019,7 @@ const V={w:200,h:400,z:2,css:2};     // vista in pixel di gioco
 const ing={x:0,y:0};                 // direzione richiesta dal giocatore
 let idNem=1;
 
-let campoR=null;                      // punti notevoli del campo, usati dalle imprese
+let campoR=null;                      // punti notevoli del campo, usati dagli eventi
 const dista=p=>Math.hypot(R.x-p[0],R.y-p[1]);
 function misuraCampo(T){const {x,y,w,h}=T.campo,vert=h>w,pd=(vert?w:h)*.14,cx=x+w/2,cy=y+h/2;
   return{x,y,w,h,vert,centro:[cx,cy],cerchio:Math.min(w,h)*.14+8,porte:T.porte,angoli:[[x,y],[x+w,y],[x,y+h],[x+w,y+h]],dischi:vert?[[cx,y+pd],[cx,y+h-pd]]:[[x+pd,cy],[x+w-pd,cy]]}}
@@ -1033,6 +1027,7 @@ function misuraCampo(T){const {x,y,w,h}=T.campo,vert=h>w,pd=(vert?w:h)*.14,cx=x+
 function nuovaPartita(pers,stage,rete=null){
   const P=PERSONAGGI.find(p=>p.id===pers),T=STAGE.find(s=>s.id===stage),D=REGOLE,M=mappa(T);campoR=misuraCampo(T);
   R={P,T,D,M,stato:'gioco',t:0,x:T.w/2,y:T.h/2+20,fx:1,fy:0,verso:1,passo:0,mosso:false,
+    cam:0,guarda:null,scelto:false,tGiu:0,
     conto:{ko:0,rialzi:0,giu:0,presi:0},gett:Math.random().toString(36).slice(2,10).padEnd(4,'0'),clas:new Map(),sosta:false,sostaDa:'',
     armi:[],pot:[],liv:1,xp:0,serve:5,daScegliere:0,ko:0,monete:0,resto:0,inv:1,hp:1,
     nem:[],tiri:[],ostili:[],zone:[],onde:[],scivoli:[],nubi:[],getti:[],bombe:[],buff:null,carica:.3,battuti:{},ferito:0,ogg:[],part:[],num:[],scritte:[],
@@ -1056,7 +1051,7 @@ function statistiche(){const b=R.P.bonus,n=k=>S.negozio[k]||0,N=k=>NEGOZIO.find(
 
 /* ---------- nemici ---------- */
 function creaNemico(tipo,x,y,boss){const n=(boss?BOSS:NEMICI)[tipo],m=R.t/60,mm=Math.min(m,11),cre=boss?1:1+mm*.42+mm*mm*.17+Math.pow(Math.max(0,mm-4),2)*.42;
-  const F=R.T.forza,hp=n.vita*R.D.vita*cre*F*(1+(R.nGioc-1)*(boss?.8:.3)),v=boss?0:Math.random()*SP.n[tipo].length|0;
+  const F=R.T.forza,hp=n.vita*R.D.vita*cre*F*(1+(R.nGioc-1)*(boss?.6:.3)),v=boss?0:Math.random()*SP.n[tipo].length|0;
   const e={id:idNem++,tipo,n,boss:boss||0,x,y,hp,mx:hp,vel:n.vel*(boss?1:rnd(.88,1.14)+m*.02),danno:n.danno*R.D.danno*(1+(F-1)/2)*(boss?1:1+m*.07),r:n.r,massa:boss?14:n.massa,kx:0,ky:0,fl:0,an:rnd(9),lento:0,stord:0,verso:1,tg:0,cd:rnd(1.5,n.ogni||3),lat:0,morto:false,sp:boss?SP.b[tipo]:SP.n[tipo][v],fase:'segue',ft:0,mi:0};
   R.nem.push(e);return e}
 // inquadrature da evitare quando arriva un nemico: la tua e quelle dei compagni
@@ -1069,13 +1064,13 @@ function ondata(dt){eventiCasuali(dt);const T=R.T,mi=Math.min(R.t/60|0,T.ondate.
   R.spawn-=dt;if(R.spawn<=0){R.spawn=.5;
     let vuoti=obiettivo-R.nem.length,k=vuoti>0?Math.min(vuoti,2+obiettivo*.065):(R.nem.length<obiettivo*1.3&&Math.random()<.35?1:0);
     while(k>0){const tipo=pesata(O.mix);let [x,y]=fuoriVista();if(R.mosso&&(x-R.x)*R.fx+(y-R.y)*R.fy<0&&Math.random()<.5)[x,y]=fuoriVista();const g=tipo==='ultras'?Math.min(Math.ceil(k),3+rnd(4)|0):tipo==='ala'?2:1;for(let i=0;i<g;i++)creaNemico(tipo,x+rnd(-16,16),y+rnd(-16,16));k-=g}}
-  if(R.mini<2&&R.t>=180*(R.mini+1)){arrivaBoss(T.miniboss[R.mini],1);R.mini++}
+  if(R.mini<MINI.length&&R.t>=MINI[R.mini][0]){const m=MINI[R.mini++];arrivaBoss(T.miniboss[m[1]],1,m[2])}
   if(!R.finale&&R.t>=DURATA){R.finale=true;for(const e of R.nem)if(!e.boss&&Math.random()<.5)e.hp=0,e.morto=true;arrivaBoss(T.finale,2)}
   const ev=[300,480][R.evento];if(ev&&R.t>=ev){R.evento++;avvisa('Invasione di campo!',R.rete?'Gli ultras vi circondano: aprite un varco':'Gli ultras ti circondano: apri un varco');const cc=R.vivi&&R.vivi.length?scegli(R.vivi):R;const n=Math.round((26+R.evento*6)*R.D.folla),d=Math.min(150,Math.max(V.w,V.h)*.42);
     for(let i=0;i<n;i++){const a=i/n*TAU,x=cc.x+Math.cos(a)*d,y=cc.y+Math.sin(a)*d,B=T.bordi;if(x>B.s&&x<T.w-B.d&&y>B.a&&y<T.h-B.b){const e=creaNemico('ultras',x,y);e.vel*=.75}}suona('boss')}
 }
 function avvisa(t,s){annuncio(t,s);if(R.rete)R.avv=[(R.avv?R.avv[0]:0)+1,t,s]} // l'annuncio arriva anche ai compagni
-function arrivaBoss(id,k){const [x,y]=fuoriVista(10),e=creaNemico(id,x,y,k);R.boss=e;avvisa(e.n.nome,k>1?'Ultimo ostacolo: battilo ed è vittoria':'Battilo per il suo forziere');suona('boss');vibra([60,60,120]);R.scossa=.5}
+function arrivaBoss(id,k,m=1){const [x,y]=fuoriVista(10),e=creaNemico(id,x,y,k);e.hp=e.mx*=m;R.boss=e;avvisa(e.n.nome,k>1?'Ultimo ostacolo: battilo ed è vittoria':'Battilo per il suo forziere');suona('boss');vibra([60,60,120]);R.scossa=.5}
 
 /* ricerca nemici sulla griglia */
 function griglia(){const t=R.testa,s=R.succ,n=R.nem;t.fill(-1);for(let i=0;i<n.length;i++){const e=n[i],c=(clamp(e.y>>5,0,R.gh-1))*R.gw+clamp(e.x>>5,0,R.gw-1);s[i]=t[c];t[c]=i}}
@@ -1133,14 +1128,15 @@ function passo(dt){
   const vg=R.s.vel*(R.buff&&(R.buff.k==='sgommata'||R.buff.k==='volata')?1.9:R.buff&&R.buff.k==='fantasma'?1.25:1);const bagnato=pioggia(),kv=vg*(R.abbaglio>0?.5:1);R.abbaglio=Math.max(0,R.abbaglio-dt);{const k=bagnato?Math.min(1,dt*2.4):1;R.ivx+=(ix*kv-R.ivx)*k;R.ivy+=(iy*kv-R.ivy)*k;R.x+=R.ivx*dt;R.y+=R.ivy*dt}
   if(R.mosso){R.fx=ix/Math.min(1,im);R.fy=iy/Math.min(1,im);R.passo+=dt*9;if(Math.abs(ix)>.08)R.verso=ix>0?1:-1}
   ostacoli(R,7);const B=R.T.bordi;R.x=clamp(R.x,B.s,R.T.w-B.d);R.y=clamp(R.y,B.a,R.T.h-B.b);
-  R.cx=clamp(R.x,V.w/2,Math.max(V.w/2,R.T.w-V.w/2));R.cy=clamp(R.y-6,V.h/2,Math.max(V.h/2,R.T.h-V.h/2));
+  {const o=R.giu&&R.guarda&&amici.get(R.guarda)||R,cx=clamp(o.x,V.w/2,Math.max(V.w/2,R.T.w-V.w/2)),cy=clamp(o.y-6,V.h/2,Math.max(V.h/2,R.T.h-V.h/2)); // da terra si segue un compagno
+    R.cam=R.giu?.6:Math.max(0,R.cam-dt);const k=R.cam?Math.min(1,dt*(R.giu?6:12)):1;R.cx+=(cx-R.cx)*k;R.cy+=(cy-R.cy)*k}
   if(R.s.cura&&!R.giu){R.hp=Math.min(R.s.vita,R.hp+R.s.cura*dt)}
   if(R.osp){griglia();ospiteNemici(dt)}else{ondata(dt);griglia();muoviNemici(dt)}
-  if(R.giu)nubiEBombe(dt);else{armi(dt);mossa(dt);imprese(dt)}muoviTiri(dt);passoEvento(dt);muoviOstili(dt);if(!R.giu)raccogli(dt);effetti(dt);
+  if(R.giu)nubiEBombe(dt);else{armi(dt);mossa(dt);guardaCoppie()}muoviTiri(dt);passoEvento(dt);muoviOstili(dt);if(!R.giu)raccogli(dt);effetti(dt);
   // pulizia
   let k=0;const n=R.nem;for(let i=0;i<n.length;i++)if(!n[i].morto)n[k++]=n[i];n.length=k;
-  while(R.xp>=R.serve&&!R.fine){R.xp-=R.serve;R.liv++;R.daScegliere++;R.serve=5+Math.floor((R.liv-1)*6.6+Math.pow(Math.max(0,R.liv-8),1.75)*2.7)}
-  if(!R.fine&&R.stato==='gioco'&&!R.giu){if(R.evolve){const w=R.evolve;R.evolve=null;apriEvoluzione(w)}else if(R.forziere){R.forziere=false;apriForziere()}else if(R.daScegliere>0)apriLivello()}
+  while(R.xp>=R.serve&&!R.fine){R.xp-=R.serve;R.liv++;R.daScegliere++;R.serve=5+Math.floor((R.liv-1)*6+Math.pow(Math.max(0,R.liv-8),1.7)*2)}
+  if(!R.fine&&R.stato==='gioco'&&!R.giu){if(R.forziere){R.forziere=false;apriForziere()}else if(R.daScegliere>0)apriLivello()}
 }
 
 // chi insegue questo nemico: tu, il compagno più vicino, oppure l'ultimo punto in cui vi ha visti
@@ -1242,11 +1238,15 @@ function mossa(dt){nubiEBombe(dt);const f=1+R.t/75;R.carica=Math.min(1,R.carica+
   if(R.carica<1)return;const v=nemiciVicini(R.x,R.y,115,10);if(v.length<7&&!v.some(e=>e.boss)&&!(R.hp<R.s.vita*.4&&v.length>1))return;
   const M=MOSSE[R.P.mossa];R.carica=0;M.usa(f);scritta(R.x,R.y-34,M.nome.toUpperCase(),'#ffd23f');suona('mossa');vibra(30)}
 
-/* ---------- imprese segrete ---------- */
+/* ---------- evoluzioni a coppie ---------- */
+const compagna=w=>R.armi.find(o=>o.id===COPPIE[w.id].con),pronta=w=>{const c=compagna(w);return!w.evo&&w.liv>=MAXL&&!!c&&c.liv>=MAXL};
+const comeEvolve=id=>`insieme a ${ARMI[COPPIE[id].con].nome}, tutte e due al livello ${MAXL}, dal forziere di un mini boss`;
 function indizio(){suona('indizio');vibra(25);for(let i=0;i<10;i++)particella(R.x,R.y-10,scegli(['#ffd23f','#ffffff']),80)}
-function imprese(dt){for(const w of R.armi){if(w.evo||w.liv<5)continue;if(!w.imp){w.imp={};annuncio(ARMI[w.id].nome+' al massimo',S.evo.includes(w.id)?'Per evolverla: '+IMPRESE[w.id].come.toLowerCase():'Ma sembra nascondere ancora qualcosa')}
-    const p=clamp(IMPRESE[w.id].passo(dt,w.imp)||0,0,1),prima=w.prog||0;w.prog=p;if(p>=.34&&prima<.34)indizio();if(p>.34&&Math.random()<p*.35)particella(R.x+rnd(-9,9),R.y-rnd(4,24),'#ffd23f',25);
-    if(p>=1&&!R.evolve){w.evo=true;w.attivi=0;w.pos=null;w.cd=.1;w.nuova=!S.evo.includes(w.id);if(w.nuova){S.evo.push(w.id);conta('evo',S.evo.length,true)}statistiche();salva(true);R.evolve=w}}}
+function guardaCoppie(){for(const w of R.armi){if(w.evo||w.liv<MAXL)continue;
+    if(!w.max){w.max=true;if(!pronta(w))annuncio(ARMI[w.id].nome+' al massimo',S.evo.includes(w.id)?`Porta al massimo anche ${ARMI[COPPIE[w.id].con].nome}`:'Forse le manca una compagna')}
+    if(!w.avv&&pronta(w)){w.avv=true;indizio();annuncio('Coppia al massimo!','Apri il forziere di un mini boss')}
+    if(w.avv&&Math.random()<.12)particella(R.x+rnd(-9,9),R.y-rnd(4,24),'#ffd23f',25)}}
+function evolvi(w){w.evo=true;w.attivi=0;w.pos=null;w.cd=.1;w.nuova=!S.evo.includes(w.id);if(w.nuova){S.evo.push(w.id);conta('evo',S.evo.length,true)}statistiche();salva(true)}
 function guantiAttivi(w,L,dt){const r=L.R*R.s.area;w.ang+=dt*3.5;w.pos=w.pos||[];w.pos.length=L.n;
   for(let i=0;i<L.n;i++){const a=w.ang+i*TAU/L.n,x=R.x+Math.cos(a)*r,y=R.y-8+Math.sin(a)*r;w.pos[i]=[x,y];
     vicino(x,y,12*R.s.area,(e)=>{if(e.tg>R.t)return;e.tg=R.t+.3;const dx=e.x-R.x,dy=e.y-R.y,d=Math.hypot(dx,dy)||1;ferisci(e,L.d,'guanti',dx/d*150,dy/d*150);if(L.cura&&Math.random()<.05)cura(1)});
@@ -1319,7 +1319,7 @@ function effetti(dt){R.scossa=Math.max(0,R.scossa-dt);if(R.lampo&&(R.lampo.t-=dt
    ===================================================================== */
 const armaDisponibile=id=>ARMI[id].figurina?S.fig.includes(ARMI[id].figurina):!ARMI[id].costo||S.armi.includes(id);
 function opzioni(n=3){const v=[];
-  for(const w of R.armi)if(!w.evo&&w.liv<5)v.push([1.25,{k:'arma',id:w.id,liv:w.liv+1}]);
+  for(const w of R.armi)if(!w.evo&&w.liv<MAXL)v.push([1.25,{k:'arma',id:w.id,liv:w.liv+1}]);
   for(const p of R.pot)if(p.liv<5)v.push([1,{k:'pot',id:p.id,liv:p.liv+1}]);
   if(R.armi.length<4){const l=Object.keys(ARMI).filter(id=>armaDisponibile(id)&&!R.armi.some(w=>w.id===id));for(const id of l)v.push([Math.min(1.05,4.2/l.length),{k:'arma',id,liv:1}])}
   if(R.pot.length<4)for(const id in POTENZIAMENTI)if(!R.pot.some(p=>p.id===id))v.push([.95,{k:'pot',id,liv:1}]);
@@ -1329,7 +1329,7 @@ function prendi(o){if(o.k==='arma'){const w=R.armi.find(w=>w.id===o.id);if(w)w.l
   else if(o.k==='pot'){const p=R.pot.find(p=>p.id===o.id);if(p)p.liv++;else R.pot.push({id:o.id,liv:1})}
   else if(o.k==='monete')incassa(25);else if(o.k==='boato'){lampo('#ffffff',.3);for(const e of nemiciVicini(R.x,R.y,999,999))ferisci(e,120*(1+R.t/200),R.armi[0].id)}else cura(R.s.vita*.35);statistiche()}
 function contenutoForziere(){
-  const n=Math.random()<.12*R.s.fortuna?3:Math.random()<.35*R.s.fortuna?2:1,v=[];for(let i=0;i<n;i++){const c=[...R.armi.filter(w=>!w.evo&&w.liv<5).map(w=>({k:'arma',id:w.id,liv:w.liv+1})),...R.pot.filter(p=>p.liv<5).map(p=>({k:'pot',id:p.id,liv:p.liv+1}))];if(!c.length)break;const o=scegli(c);prendi(o);v.push(o)}
+  const n=Math.random()<.12*R.s.fortuna?3:Math.random()<.35*R.s.fortuna?2:1,v=[];for(let i=0;i<n;i++){const c=[...R.armi.filter(w=>!w.evo&&w.liv<MAXL).map(w=>({k:'arma',id:w.id,liv:w.liv+1})),...R.pot.filter(p=>p.liv<5).map(p=>({k:'pot',id:p.id,liv:p.liv+1}))];if(!c.length)break;const o=scegli(c);prendi(o);v.push(o)}
   incassa(30);return v}
 
 /* =====================================================================
@@ -1423,7 +1423,7 @@ async function entraFuori(nome){
    - Chi esce può rientrare con livello e armi (vedi RIENTRO).
    Quello che arriva dagli altri non è affidabile: si legge solo ciò che è previsto.
    ===================================================================== */
-const PROTO=3,POSTI=4,RITMO=1/12,TETTO=3950;
+const PROTO=4,POSTI=4,RITMO=1/12,TETTO=3950;
 const COLORI_AMICI=['#ffd23f','#38c6f4','#ff7ab0'];
 let rete=null,avvisoRete='',occupato=false,codiceScritto='';
 const amici=new Map();                 // compagni di stanza, per identificativo
@@ -1458,7 +1458,7 @@ function cadutaRete(msg){if(!rete)return;const inGioco=R&&R.rete&&R.stato!=='fin
 /* ---------- passaggio della guida ---------- */
 function diventaCapo(){ // da ospite a capo senza fermare la partita: l'orda che vedo diventa quella vera
   if(!R||!R.osp)return;R.osp=false;R.rete={capo:true};R.ferma=false;let m=0;for(const e of R.nem){m=Math.max(m,e.id);e.dm=null;e.premiato=false;e.kx=e.ky=0;e.fase='segue';e.cd=rnd(1,2.5)}idNem=(m+300)%60000+1;
-  R.mini=R.t>=360?2:R.t>=180?1:0;R.evento=R.t>=480?2:R.t>=300?1:0;R.finale=R.nem.some(e=>e.boss>1&&!e.morto);R.evN=R.ev?R.ev.id:0;R.prossimo=rnd(25,45);R.colpi.clear();R.uccisi.clear();R.avv=[(R.avvN||0)+1,'Cambio di guida','La partita continua']}
+  R.mini=MINI.filter(m=>R.t>=m[0]).length;R.evento=R.t>=480?2:R.t>=300?1:0;R.finale=R.nem.some(e=>e.boss>1&&!e.morto);R.evN=R.ev?R.ev.id:0;R.prossimo=rnd(25,45);R.colpi.clear();R.uccisi.clear();R.avv=[(R.avvN||0)+1,'Cambio di guida','La partita continua']}
 function prendiGuida(){rete.capo=true;rete.ep++;rete.capoId=null;rete.via=0;rete.capoPausa=false;for(const a of amici.values()){a.ack=0;a.dIn=undefined}
   if(R&&R.rete&&R.stato!=='fine'&&!R.fine){rete.st='g';diventaCapo();annuncio('Ora guidi tu la partita','Tieni il gioco aperto sullo schermo')}else{rete.st='l';mandaStanza();if(schermo==='stanza')uiStanza()}}
 function cediGuida(peer,ep){rete.capo=false;rete.capoId=peer;rete.ep=ep;rete.via=0;rete.ultimo=-1;
@@ -1473,7 +1473,7 @@ function salvaRientro(){try{localStorage.setItem(CHIAVE_R,JSON.stringify({ts:Dat
 function scordaRientro(){try{localStorage.removeItem(CHIAVE_R)}catch(e){}}
 function leggiRientro(){try{const r=JSON.parse(localStorage.getItem(CHIAVE_R));if(!r||Date.now()-r.ts>12e5||!/^[A-Z0-9]{4}$/.test(r.codice)||!PERSONAGGI.some(p=>p.id===r.pers))return null;return r}catch(e){return null}}
 function riprendiRientro(r){R.liv=intero(r.liv,1,200);R.xp=Math.max(0,+r.xp||0);R.serve=Math.max(5,+r.serve||5);R.ko=intero(r.ko,0,1e6);R.monete=intero(r.monete,0,1e6);if(/^[a-z0-9]{4,12}$/.test(r.gett))R.gett=r.gett;for(const k in R.conto)R.conto[k]=intero(r.conto&&r.conto[k],0,1e9,0);R.danni=r.danni&&typeof r.danni==='object'?r.danni:{};
-  const A=(Array.isArray(r.armi)?r.armi:[]).filter(a=>a&&ARMI[a[0]]).slice(0,4);if(A.length)R.armi=A.map(a=>({id:a[0],liv:intero(a[1],1,5),evo:!!a[2],cd:.4,ang:0,attivi:0,t:0}));R.pot=(Array.isArray(r.pot)?r.pot:[]).filter(p=>p&&POTENZIAMENTI[p[0]]).slice(0,4).map(p=>({id:p[0],liv:intero(p[1],1,5)}));
+  const A=(Array.isArray(r.armi)?r.armi:[]).filter(a=>a&&ARMI[a[0]]).slice(0,4);if(A.length)R.armi=A.map(a=>({id:a[0],liv:intero(a[1],1,MAXL),evo:!!a[2],cd:.4,ang:0,attivi:0,t:0}));R.pot=(Array.isArray(r.pot)?r.pot:[]).filter(p=>p&&POTENZIAMENTI[p[0]]).slice(0,4).map(p=>({id:p[0],liv:intero(p[1],1,5)}));
   statistiche();R.hp=clamp(+r.hp||1,1,R.s.vita);R.giu=!!r.giu;if(R.giu)R.hp=0;R.inv=3;R.vistoF=true;const a=[...amici.values()].find(a=>!a.giu&&a.nx)||[...amici.values()].find(a=>a.nx);if(a){R.x=a.nx+20;R.y=a.ny}annuncio('Sei di nuovo in campo!',R.giu?'Un compagno può rialzarti':'')}
 // versione con link: chi crea la stanza passa agli amici la propria rosa
 function rosaDaMandare(){const o={};for(const p of PERSONAGGI){const u=ufficiale[p.id]||{},r=S.rosa[p.id]||{},v=rosaValida({nome:r.nome||u.nome,numero:r.numero||u.numero,aspetto:{...u.aspetto,...r.aspetto}});if(v)o[p.id]=v}return Object.keys(o).length?JSON.stringify(o):null}
@@ -1559,10 +1559,17 @@ function passoRete(dt){const ora=performance.now();let att=0;R.vivi=[];if(!nasco
   for(const a of amici.values()){a.perso=ora-a.visto>3000;if(a.perso)continue;att++;a.eta+=dt;const q=Math.min(a.eta,.22),k=Math.min(1,dt*13);a.x+=(a.nx+a.vx*q-a.x)*k;a.y+=(a.ny+a.vy*q-a.y)*k;if(a.mosso)a.passo+=dt*9;if(a.eraGiu&&!a.giu&&!R.giu&&Math.hypot(a.x-R.x,a.y-R.y)<60){R.conto.rialzi++;conta('rialzi')}a.eraGiu=a.giu;if(!a.giu&&!a.prot&&!a.pausa&&a.piazzato)R.vivi.push(a)}
   R.nGioc=1+att;
   if(R.stato==='livello'||R.stato==='forziere'){R.scade-=dt;const t=$('livT');if(R.stato==='livello')metti('livT','Livello '+(R.liv-R.daScegliere)+' · '+Math.max(0,Math.ceil(R.scade)),testo);if(R.scade<=0){if(R.stato==='livello')AZIONI.carta(0);else riprendi()}}
+  passoGuarda(dt);
   if(R.giu){const vicinoA=[...amici.values()].some(a=>!a.perso&&!a.giu&&Math.hypot(a.x-R.x,a.y-R.y)<34);R.soccorso=clamp(R.soccorso+(vicinoA?dt/3:-dt/5),0,1);
     if(R.soccorso>=1){R.giu=false;R.hp=R.s.vita*.4;R.inv=2.5;R.soccorso=0;annuncio('Di nuovo in piedi!');suona('livello')}}
   if(!R.osp){applicaColpi();if(!R.fine&&R.giu&&[...amici.values()].every(a=>a.giu||a.perso||a.pausa))perdi()}
 }
+
+/* ---------- chi è a terra guarda la partita dagli occhi di un compagno ---------- */
+const inPiedi=()=>[...amici.values()].filter(a=>!a.giu&&!a.perso&&a.piazzato).map(a=>a.id).sort();
+function passoGuarda(dt){if(!R.giu){R.tGiu=0;R.guarda=null;R.scelto=false;return}R.tGiu+=dt;const v=inPiedi();if(R.guarda&&!v.includes(R.guarda)){R.guarda=null;R.scelto=false}if(!R.guarda&&!R.scelto&&R.tGiu>1.6)R.guarda=v[0]||null}
+function cambiaGuarda(d){if(!R||!R.giu)return;const v=[null,...inPiedi()];R.guarda=v[(v.indexOf(R.guarda)+d+v.length)%v.length];R.scelto=true}
+function barraGuarda(){const a=amici.get(R.guarda),n=inPiedi().length,b=(d,t,s)=>n?`<button data-act="guarda:${d}" aria-label="${t}">${s}</button>`:'';return b(-1,'Visuale precedente','&lt;')+`<span>${a?`Guardi <b style="color:${a.colore}">${esc(a.sopr||corto(a.nome))}</b>`:'<b>Sei a terra</b>'}<small>${R.soccorso>0?'Ti stanno rialzando: '+Math.round(R.soccorso*10)*10+'%':'Un compagno può rialzarti'}</small></span>`+b(1,'Visuale successiva','&gt;')}
 
 /* ---------- invio ---------- */
 function visibili(){const p=new Penna(),max=40;let n=0;const u=(k,x,y,a,b)=>{if(n++<max)p.b(k).w(x).w(y).b(a).b(b)},s=v=>clamp(Math.round(v/4),-127,127)+128;
@@ -1612,10 +1619,11 @@ function uiStanza(){const el=$('stanzaIn'),attivo=document.activeElement&&['stCo
   const io=PERSONAGGI.find(p=>p.id===sel.pers),G=[{url:io.url,nome:io.nome,sopr:S.sopr,ruolo:io.ruolo,capo:rete.capo,tu:true},...[...amici.values()].map(a=>({...a,capo:a.id===rete.capoId}))],vuoti=POSTI-G.length;
   el.innerHTML=testa_('Stanza')+`<div class="pan codice" aria-label="Codice ${rete.codice}">${rete.codice}</div>${FUORI&&G.length<POSTI?`<button class="btn g" data-act="invita">Invita con un link</button>`:''}
     <div class="lista">${G.map(a=>`<div class="pan gioc"><img src="${a.url||''}" alt=""><span><b>${esc(a.sopr||a.nome||'')}</b>${a.sopr?esc(a.nome||''):a.ruolo||''}</span><span>${a.tu?'Tu':''}${a.capo?(a.tu?', capo':'Capo'):''}</span></div>`).join('')}${vuoti>0&&!rete.inCorso?`<div class="pan gioc vuoto">${vuoti===1?'Un posto libero':vuoti+' posti liberi'}</div>`:''}</div>
-    ${campoNome}<h3 class="sez">Il tuo giocatore</h3><div class="volti">${PERSONAGGI.filter(x=>S.pers.includes(x.id)).map(x=>`<button data-act="persStanza:${x.id}" aria-pressed="${x.id===io.id}" aria-label="${esc(x.nome)}"><img src="${x.url}" alt=""></button>`).join('')}</div>
+    ${campoNome}<h3 class="sez">Il tuo giocatore: ${esc(io.nome)}</h3><div class="volti scelta">${PERSONAGGI.filter(x=>S.pers.includes(x.id)).map(x=>`<button data-act="persStanza:${x.id}" aria-pressed="${x.id===io.id}" aria-label="${esc(x.nome)}"><img src="${x.url}" alt=""></button>`).join('')}</div>
     ${rete.capo?`<h3 class="sez">Stage</h3><div class="seg">${STAGE.map(s=>`<button class="btn m" data-act="stageStanza:${s.id}" aria-pressed="${rete.stage===s.id}" ${S.stage.includes(s.id)?'':'disabled'}>${S.stage.includes(s.id)?s.nome:'Da sbloccare'}</button>`).join('')}</div>`:''}
     <div class="piede">${rete.capo?`<button class="btn g" data-act="viaStanza" ${amici.size?'':'disabled'} style="min-height:58px;font-size:23px">${amici.size?'Fischio d\'inizio':'Aspetto gli amici...'}</button>`:`<div class="pan nota" role="status"><b>${rete.inCorso?'Partita in corso: entri alla prossima.':'Pronto! Aspetta il fischio di chi ha creato la stanza.'}</b><br>${STAGE.find(s=>s.id===rete.stage).nome}</div>`}</div>`}
 const AZIONI_RETE={
+  guarda(d){cambiaGuarda(+d)},
   creaStanza(){if(!S.pers.includes(sel.pers))sel.pers=S.ultimo.pers;apriStanza(nuovoCodice(),true)},
   entraStanza(){const c=$('stCod').value.toUpperCase().replace(/[^A-Z0-9]/g,'');codiceScritto=c;$('stCod').blur();if(!S.pers.includes(sel.pers))sel.pers=S.ultimo.pers;if(c.length!==4){avvisoRete='Il codice ha 4 caratteri.';uiStanza();return}apriStanza(c,false)},
   rientra(){const r=leggiRientro();if(r)apriStanza(r.codice,false,r);else uiStanza()},
@@ -1805,7 +1813,7 @@ function uiNegozio(){const tot=Math.floor(NEGOZIO.reduce((a,n)=>a+spesoIn(n),0)*
   <h3 class="sez">Armi da sbloccare</h3><div class="lista l2">${Object.keys(ARMI).filter(k=>ARMI[k].costo).map(k=>`<div class="pan voce">${img(k)}<div><b>${ARMI[k].nome}</b><p>${ARMI[k].testo}</p></div>${S.armi.includes(k)?'<b>Tua</b>':prezzo('arma:'+k,ARMI[k].costo,ARMI[k].nome)}</div>`).join('')}</div>`}
 function uiCollezione(){const nf=STAGE.reduce((a,s)=>a+s.figurine.length,0),K=Object.keys(ARMI);
   $('collezioneIn').innerHTML=testa_('Collezione')+`<h3 class="sez">Figurine ${S.fig.length} di ${nf}</h3><div class="album">${STAGE.map(s=>s.figurine.map(f=>{const ok=S.fig.includes(f.id),ic=f.arma||(f.monete?'monete':'maglia');return`<div class="pan ${ok?'':'vuota'}"><div class="q">${img(ic)}</div><b>${ok?f.nome:'Da trovare'}</b><p>${ok?f.premio:f.indizio}<br>${s.nome}</p></div>`}).join('')).join('')}</div>
-  <h3 class="sez">Evoluzioni segrete ${S.evo.length} di ${K.length}</h3><div class="pan nota">Ogni arma al livello 5 nasconde un segreto. Nessuno ti dirà qual è: osserva cosa succede in campo.</div><div class="lista l2">${K.map(k=>{const a=ARMI[k],ok=S.evo.includes(k),disp=armaDisponibile(k)||ok,s=S.soffiate.includes(k);return`<div class="pan voce" style="grid-template-columns:40px 1fr${!ok&&!s&&disp?' auto':''}">${img(ok?k+'_e':disp?k:'lucchetto')}<div><b>${ok?a.evo.nome:disp?a.nome:'Arma bloccata'}</b><p>${ok?IMPRESE[k].come:!disp?(a.costo?'Si sblocca nel negozio':'Si sblocca con una figurina'):s?`"${IMPRESE[k].soffiata}"`:'Segreto da scoprire'}</p></div>${!ok&&!s&&disp?`<button class="btn" data-act="soffiata:${k}" ${S.monete<COSTO_SOFFIATA?'disabled':''} aria-label="Compra una soffiata, ${COSTO_SOFFIATA} monete">${img('segreto')}${COSTO_SOFFIATA}</button>`:''}</div>`}).join('')}</div>
+  <h3 class="sez">Evoluzioni segrete ${S.evo.length} di ${K.length}</h3><div class="pan nota">Ogni arma ha una compagna segreta. Portale tutte e due al livello ${MAXL}, poi apri il forziere di un mini boss.</div><div class="lista l2">${K.map(k=>{const a=ARMI[k],ok=S.evo.includes(k),disp=armaDisponibile(k)||ok,s=S.soffiate.includes(k);return`<div class="pan voce" style="grid-template-columns:40px 1fr${!ok&&!s&&disp?' auto':''}">${img(ok?k+'_e':disp?k:'lucchetto')}<div><b>${ok?a.evo.nome:disp?a.nome:'Arma bloccata'}</b><p>${ok?'Si ottiene '+comeEvolve(k):!disp?(a.costo?'Si sblocca nel negozio':'Si sblocca con una figurina'):s?`"${COPPIE[k].soffiata}"`:'Segreto da scoprire'}</p></div>${!ok&&!s&&disp?`<button class="btn" data-act="soffiata:${k}" ${S.monete<COSTO_SOFFIATA?'disabled':''} aria-label="Compra una soffiata, ${COSTO_SOFFIATA} monete">${img('segreto')}${COSTO_SOFFIATA}</button>`:''}</div>`}).join('')}</div>
   <div class="pan nota">Le soffiate costano ${COSTO_SOFFIATA} monete e sono solo indovinelli.</div>
   <h3 class="sez">Rosa ${S.pers.length} di ${PERSONAGGI.length}, stage ${S.stage.length} di ${STAGE.length}</h3><div class="pan nota">${PERSONAGGI.map(p=>`${S.pers.includes(p.id)?'✓':'·'} ${esc(p.nome)}, ${p.ruolo.toLowerCase()}`).join('<br>')}<br>${STAGE.map(p=>`${S.stage.includes(p.id)?'✓':'·'} ${p.nome}`).join('<br>')}</div>`}
 function uiObiettivi(){const v=o=>Math.min(o.n,S.conti[o.conto]||0),f=S.obFatti.length,L=[...OBIETTIVI].sort((a,b)=>S.obFatti.includes(a.id)-S.obFatti.includes(b.id));
@@ -1819,20 +1827,22 @@ function conferma(t,p,act,si,no){$('confermaIn').innerHTML=`<h2>${t}</h2><p>${p}
 
 /* ---------- partita: livello, forziere, pausa, fine ---------- */
 let carteOra=[];
+// sulle carte: solo le evoluzioni già scoperte, sia dell'arma sia di quelle che aspettano lei
+function noteEvo(id){const riga=(k,t)=>`<p class="evoc">${img(k+'_e')}<span>${t}</span></p>`;return(S.evo.includes(id)?riga(id,`Diventa <b>${ARMI[id].evo.nome}</b> ${comeEvolve(id)}`):'')+R.armi.filter(w=>!w.evo&&w.id!==id&&COPPIE[w.id].con===id&&S.evo.includes(w.id)).map(w=>riga(w.id,`Serve a ${ARMI[w.id].nome} per diventare <b>${ARMI[w.id].evo.nome}</b>`)).join('')}
 function cartaHtml(o,i){const arma=o.k==='arma',a=arma?ARMI[o.id]:POTENZIAMENTI[o.id];if(o.k==='monete')return`<button class="pan carta" data-act="carta:${i}">${img('monete')}<span><b>Premio partita</b><p>+25 monete</p></span></button>`;if(o.k==='cura')return`<button class="pan carta" data-act="carta:${i}">${img('arancia')}<span><b>Spicchio d'arancia</b><p>Recuperi il 35% della vita</p></span></button>`;
   if(o.k==='boato')return`<button class="pan carta" data-act="carta:${i}">${img('tifoseria')}<span><b>Boato della curva</b><p>Colpisce tutti i nemici sullo schermo</p></span></button>`;
   const t=arma?(o.liv>1?a.livelli[o.liv-1].t:a.testo):a.testo;
-  return`<button class="pan carta" data-act="carta:${i}">${img(o.id)}<span><span class="tag ${o.liv===1?'nuovo':''}">${o.liv===1?(arma?'Nuova arma':'Nuovo potenziamento'):'Livello '+o.liv}</span><b>${a.nome}</b><p>${t}</p>${arma&&S.evo.includes(o.id)?`<p class="evoc">${img(o.id+'_e')}<span>Diventa <b>${a.evo.nome}</b> al livello 5: ${IMPRESE[o.id].come.toLowerCase()}</span></p>`:''}</span></button>`}
+  return`<button class="pan carta" data-act="carta:${i}">${img(o.id)}<span><span class="tag ${o.liv===1?'nuovo':''}">${o.liv===1?(arma?'Nuova arma':'Nuovo potenziamento'):'Livello '+o.liv}</span><b>${a.nome}</b><p>${t}</p>${arma?noteEvo(o.id):''}</span></button>`}
 function apriLivello(){R.stato='livello';R.scade=15;R.daScegliere--;carteOra=opzioni();suona('livello');vibra(20);$('livT').textContent='Livello '+(R.liv-R.daScegliere);$('carte').innerHTML=carteOra.map(cartaHtml).join('');bloccoTap=performance.now()+320;mostra('livello')}
 function riprendi(){if(R.rete&&R.sosta){if(R.stato==='pausa')chiediSosta(false);else{R.stato='gioco';mostraPausa()}return}R.stato='gioco';R.inv=Math.max(R.inv,.7);mostra(null);hud(true)}
-function apriForziere(){R.stato='forziere';R.scade=8;const v=contenutoForziere();suona('forziere');vibra([30,40,90]);
+function apriForziere(){const evo=R.armi.find(w=>pronta(w)&&!S.evo.includes(w.id))||R.armi.find(pronta);if(evo){evolvi(evo);incassa(30);apriEvoluzione(evo);return}R.stato='forziere';R.scade=8;const v=contenutoForziere();suona('forziere');vibra([30,40,90]);
   $('forziereIn').innerHTML=`<h2>Forziere</h2><div class="raggi">${img(v[0]?v[0].id:'monete')}</div>${v.map(o=>`<div class="pan nota riga">${img(o.id)}<span><b>${(o.k==='arma'?ARMI:POTENZIAMENTI)[o.id].nome}</b><br>Sale al livello ${o.liv}</span></div>`).join('')}<div class="pan nota riga">${img('monete')}<span>Più un gruzzolo di monete</span></div><button class="btn g" data-act="riprendi">In campo!</button>`;
   bloccoTap=performance.now()+400;mostra('forziere')}
 function apriEvoluzione(w){R.stato='forziere';R.scade=10;const e=ARMI[w.id].evo;suona('tesoro');vibra([40,40,40,40,200]);
-  $('forziereIn').innerHTML=`<h2>${w.nuova?'Segreto scoperto!':'Evoluzione!'}</h2><div class="raggi">${img(w.id+'_e')}</div><div class="pan nota"><b>${e.nome}</b><br>${e.testo}</div>${w.nuova?`<div class="pan nota">${IMPRESE[w.id].come}. Ora lo trovi nella collezione.</div>`:''}<button class="btn g" data-act="riprendi">In campo!</button>`;
+  $('forziereIn').innerHTML=`<h2>${w.nuova?'Segreto scoperto!':'Evoluzione!'}</h2><div class="raggi">${img(w.id+'_e')}</div><div class="pan nota"><b>${e.nome}</b><br>${e.testo}</div>${w.nuova?`<div class="pan nota">${ARMI[w.id].nome} e ${ARMI[COPPIE[w.id].con].nome} al livello ${MAXL}: ora lo trovi nella collezione.</div>`:''}<button class="btn g" data-act="riprendi">In campo!</button>`;
   bloccoTap=performance.now()+500;mostra('forziere')}
 function pausa(){if(!R||R.stato!=='gioco'||R.fine)return;if(R.rete)chiediSosta(true);else mostraPausa()}
-function mostraPausa(){R.stato='pausa';const eq=R.armi.map(w=>{const a=ARMI[w.id];return`<div class="riga">${img(w.evo?w.id+'_e':w.id)}<span><b>${w.evo?a.evo.nome:a.nome}</b> ${w.evo?'evoluta':'liv. '+w.liv}${w.evo?'':S.evo.includes(w.id)?`<br>Diventa ${a.evo.nome} al livello 5: ${IMPRESE[w.id].come.toLowerCase()}`:w.liv<5?'':`<br>${S.soffiate.includes(w.id)?`"${IMPRESE[w.id].soffiata}"`:'Nasconde qualcosa...'}`}</span></div>`}).join('')+(R.pot.length?`<div>${R.pot.map(p=>`${POTENZIAMENTI[p.id].nome} ${p.liv}`).join(', ')}</div>`:'');
+function mostraPausa(){R.stato='pausa';const eq=R.armi.map(w=>{const a=ARMI[w.id];return`<div class="riga">${img(w.evo?w.id+'_e':w.id)}<span><b>${w.evo?a.evo.nome:a.nome}</b> ${w.evo?'evoluta':'liv. '+w.liv}${w.evo?'':S.evo.includes(w.id)?pronta(w)?`<br>Pronta! Diventa ${a.evo.nome} con il prossimo forziere`:`<br>Diventa ${a.evo.nome} ${comeEvolve(w.id)}`:pronta(w)?'<br>Pronta! Apri il forziere di un mini boss':w.liv<MAXL?'':`<br>${S.soffiate.includes(w.id)?`"${COPPIE[w.id].soffiata}"`:'Forse le manca una compagna...'}`}</span></div>`}).join('')+(R.pot.length?`<div>${R.pot.map(p=>`${POTENZIAMENTI[p.id].nome} ${p.liv}`).join(', ')}</div>`:'');
   $('pausaIn').innerHTML=`<h2>Pausa</h2>${R.rete?`<p>${R.sostaDa?esc(R.sostaDa)+' ha fermato il gioco. ':''}Siete fermi tutti.</p>`:''}<div class="pan equip">${eq}</div><button class="btn g" data-act="riprendi">${R.rete?'Riprendi per tutti':'Riprendi'}</button><div class="due"><button class="btn" data-act="opzP:suoni">Audio: ${S.opz.suoni?'sì':'no'}</button><button class="btn" data-act="opzP:musica">Musica: ${S.opz.musica?'sì':'no'}</button></div><button class="btn" data-act="chiediEsci">Esci dalla partita</button>`;mostra('pausa');salva(true)}
 function registra(){conta('tempo',Math.min(DURATA,R.t),true);const k=R.T.id;S.record[k]=Math.max(S.record[k]||0,Math.min(DURATA,Math.floor(R.t)));salva(true)}
 function concludi(){R.stato='fine';if(R.rete)scordaRientro();registra();const v=R.esito==='vittoria',D=Object.entries(R.danni).sort((a,b)=>b[1]-a[1]),mx=D[0]?D[0][1]:1;
@@ -1848,11 +1858,11 @@ const testo=(e,v)=>e.textContent=v;
 function hud(tutto){if(!R)return;if(tutto)hudPrec={};
   metti('bxp',Math.round(R.xp/R.serve*100),(e,v)=>e.style.width=Math.min(100,v)+'%');metti('liv','Liv. '+R.liv,testo);metti('tempo',R.t<DURATA?mmss(R.t):'+'+mmss(R.t-DURATA),testo);
   metti('nmon',R.monete,(e,v)=>e.innerHTML=v+img('monete'));metti('nko',R.ko,(e,v)=>e.innerHTML=v+img('teschio'));
-  metti('slotA',R.armi.map(w=>w.id+w.liv+w.evo+Math.round((w.prog||0)*12)).join(),e=>e.innerHTML=R.armi.map(w=>`<span class="${w.evo?'evo':w.liv>4?'max':''}">${img(w.evo?w.id+'_e':w.id)}<em style="width:${w.evo?0:w.liv<5?w.liv*4:Math.round((w.prog||0)*24)}px"></em></span>`).join(''));
+  metti('slotA',R.armi.map(w=>w.id+w.liv+w.evo+!!w.avv).join(),e=>e.innerHTML=R.armi.map(w=>`<span class="${w.evo?'evo':w.avv?'max pronta':w.liv>=MAXL?'max':''}">${img(w.evo?w.id+'_e':w.id)}<em style="width:${w.evo?0:Math.round(w.liv/MAXL*24)}px"></em></span>`).join(''));
   metti('slotP',R.pot.map(w=>w.id+w.liv).join(),e=>e.innerHTML=R.pot.map(w=>`<span>${img(w.id)}<em style="width:${w.liv*4}px"></em></span>`).join(''));
   const b=R.boss;metti('boss',b?1:0,(e,v)=>e.style.display=v?'block':'none');if(b){metti('bnome',b.n.nome,testo);metti('bvita',Math.ceil(clamp(b.hp/b.mx,0,1)*100),(e,v)=>e.style.width=v+'%')}
   metti('evento',R.ev&&!R.ev.esito?EVENTI[R.ev.k].breve+' '+Math.max(0,Math.ceil(R.ev.t)):'',testo);
-  metti('squadra',R.rete?rigaSquadra():'',(e,v)=>e.innerHTML=v);
+  metti('squadra',R.rete?rigaSquadra():'',(e,v)=>e.innerHTML=v);metti('spett',R.giu&&R.rete&&!R.fine&&R.tGiu>.8?barraGuarda():'',(e,v)=>e.innerHTML=v);
   if(R.t>5&&$('aiuto').style.opacity!=='0')$('aiuto').style.opacity=0;R.hudAlto=118}
 let trT=0;function traguardo(o){const e=$('traguardo');e.innerHTML=`${img('coppa')}<span><b>${o.nome}</b><br>Obiettivo raggiunto: +${o.premio}</span>`;e.classList.add('on');clearTimeout(trT);trT=setTimeout(()=>e.classList.remove('on'),3800);suona('tesoro')}
 function annuncio(t,s=''){const e=$('avviso');e.textContent=t;if(s){const m=document.createElement('small');m.textContent=s;e.append(m)}e.style.opacity=1;clearTimeout(annT);annT=setTimeout(()=>e.style.opacity=0,2600)}
