@@ -169,7 +169,7 @@ input{font-weight:700}.gruppi{display:grid;gap:13px}.scelta{display:grid;gap:6px
 </style>
 <div id="hud">
  <div class="xp"><i id="bxp"></i></div>
- <div class="su"><div class="sx"><span id="liv"></span><div class="slot" id="slotA"></div><div class="slot" id="slotP"></div><div id="squadra"></div></div>
+ <div class="su"><div class="sx"><span id="liv"></span><div class="slot" id="slotA"></div><div class="slot" id="slotP"></div><div class="slot" id="effetti"></div><div id="squadra"></div></div>
   <div><div id="tempo">0:00</div><div id="evento"></div></div>
   <div class="dx"><div class="conti"><span id="nmon"></span><span id="nko"></span></div><button id="bpausa" data-act="pausa" aria-label="Pausa"></button></div></div>
  <div id="boss"><span id="bnome"></span><div><i id="bvita"></i></div></div>
@@ -383,6 +383,16 @@ const POTENZIAMENTI = {
   moviola:{ nome:'Moviola', testo:'-7% tempo di ricarica', stat:'ricarica', per:.07 },
   tifoseria:{ nome:'Tifoseria', testo:'+12% durata degli effetti', stat:'durata', per:.12 },
   borraccia:{ nome:'Borraccia', testo:'+0,4 vita al secondo', stat:'cura', per:.4 },
+};
+
+/* ---------- OGGETTI SPECIALI ----------
+   Li lascia ogni tanto un nemico battuto. t = secondi d'effetto (0 = subito), peso = quanto è frequente. */
+const BONUS = {
+  bengala:{ nome:'Bengala', testo:'Per 7 secondi brucia chi ti sta attorno', t:7, peso:3, c:'#ff7a1a' },
+  cronometro:{ nome:'Cronometro', testo:'Ferma i nemici per 5 secondi, i boss rallentano', t:5, peso:2, c:'#8fd6ff' },
+  petardo:{ nome:'Petardo', testo:'Fa saltare tutti i nemici sullo schermo', t:0, peso:1.3, c:'#ffffff' },
+  caffe:{ nome:'Caffè doppio', testo:'Per 8 secondi corri e attacchi molto più in fretta', t:8, peso:3, c:'#c98242' },
+  coppa:{ nome:'Coppa', testo:'Per 10 secondi molti nemici lasciano una moneta', t:10, peso:1.7, c:'#ffd23f' },
 };
 
 /* ---------- NEMICI ----------
@@ -683,6 +693,10 @@ const ICONE={
   tifoseria:r=>{r(3,1,2,16,'#a8713a');r(5,2,11,8,'#e5352f');r(5,5,11,2,'#fff');r(14,3,3,8,'#c22128')},
   borraccia:r=>{r(5,5,8,12,'#38c6f4');r(5,5,2,12,'#8fe4ff');r(6,2,6,3,'#fff');r(8,0,2,2,'#e5352f');r(5,10,8,3,'#fff')},
   monete:r=>{r.disco(9,9,7,'#ffd23f');r.anello(9,9,6,'#dd9d1b');r(8,5,3,8,'#dd9d1b');r(7,6,1,2,'#dd9d1b')},
+  bengala:r=>{r(7,8,4,9,'#e5352f');r(7,8,1,9,'#ff9c8c');r(7,12,4,1,'#fff');r.disco(9,5,4,'#ff7a1a');r.disco(9,5,2,'#ffe14d');r(8,0,2,2,'#ff7a1a');r(4,2,1,2,'#ffd23f');r(13,2,1,2,'#ffd23f')},
+  cronometro:r=>{r(8,0,3,3,'#8b8b99');r.disco(9,10,7,'#c4c6d2');r.disco(9,10,5,'#fff');r(9,6,1,5,'#e5352f');r(9,10,4,1,INK)},
+  petardo:r=>{r(6,6,7,11,'#e5352f');r(6,6,2,11,'#ff9c8c');r(6,9,7,2,'#ffd23f');r(6,13,7,2,'#ffd23f');r(9,3,1,3,'#8b8b99');r(10,2,2,1,'#8b8b99');r(12,0,3,3,'#ffe14d')},
+  caffe:r=>{r(3,7,10,7,'#fff');r(4,7,8,2,'#6b3a1c');r(13,8,3,1,'#fff');r(15,9,1,3,'#fff');r(13,12,3,1,'#fff');r(2,15,13,2,'#c4c6d2');r(5,2,1,3,'#fff');r(8,1,1,4,'#fff');r(11,2,1,3,'#fff')},
   arancia:r=>{r.disco(9,9,7,'#ff8d1a');r.disco(9,9,5,'#ffc15a');r(9,4,1,11,'#ff8d1a');r(4,9,11,1,'#ff8d1a')},
   teschio:r=>{r(3,3,12,9,'#fff');r(5,12,8,3,'#fff');r(5,6,3,4,INK);r(10,6,3,4,INK);r(8,13,1,2,INK);r(10,13,1,2,INK)},
   forziere:r=>{r(1,5,16,11,'#a8642c');r(1,5,16,4,'#c98242');r(1,9,16,1,INK);r(3,5,2,11,'#ffd23f');r(13,5,2,11,'#ffd23f');r(7,8,4,4,'#ffd23f');r(8,9,2,2,INK)},
@@ -1027,7 +1041,7 @@ function misuraCampo(T){const {x,y,w,h}=T.campo,vert=h>w,pd=(vert?w:h)*.14,cx=x+
 function nuovaPartita(pers,stage,rete=null){
   const P=PERSONAGGI.find(p=>p.id===pers),T=STAGE.find(s=>s.id===stage),D=REGOLE,M=mappa(T);campoR=misuraCampo(T);
   R={P,T,D,M,stato:'gioco',t:0,x:T.w/2,y:T.h/2+20,fx:1,fy:0,verso:1,passo:0,mosso:false,
-    cam:0,guarda:null,scelto:false,tGiu:0,
+    cam:0,eff:{},regalo:rnd(28,42),bEff:0,guarda:null,scelto:false,tGiu:0,
     conto:{ko:0,rialzi:0,giu:0,presi:0},gett:Math.random().toString(36).slice(2,10).padEnd(4,'0'),clas:new Map(),sosta:false,sostaDa:'',
     armi:[],pot:[],liv:1,xp:0,serve:5,daScegliere:0,ko:0,monete:0,resto:0,inv:1,hp:1,
     nem:[],tiri:[],ostili:[],zone:[],onde:[],scivoli:[],nubi:[],getti:[],bombe:[],buff:null,carica:.3,battuti:{},ferito:0,ogg:[],part:[],num:[],scritte:[],
@@ -1086,6 +1100,8 @@ function elimina(e){if(e.morto)return;e.morto=true;if(R.osp){R.uccisi.set(e.id,R
     R.ogg.push({k:'forziere',x:e.x,y:e.y,t:0});for(let i=0;i<14;i++)gemma(e.x+rnd(-26,26),e.y+rnd(-22,22),5);for(let i=0;i<6;i++)moneta(e.x+rnd(-24,24),e.y+rnd(-20,20),4);R.ogg.push({k:'calamita',x:e.x+22,y:e.y+10,t:0});
     if(R.boss===e)R.boss=R.nem.find(q=>q.boss&&!q.morto)||null;if(!R.vistoF){R.vistoF=true;annuncio('Forziere!','Toccalo per aprirlo')}return}
   if(e.tipo==='corrotto'){conta('corrotti');for(let i=0;i<14;i++)moneta(e.x+rnd(-30,30),e.y+rnd(-24,24),5);for(let i=0;i<8;i++)gemma(e.x+rnd(-26,26),e.y+rnd(-20,20),5);if(!R.osp&&R.ev&&R.ev.k==='corrotto')chiudiEvento(1);return}
+  if(R.regalo<=0&&Math.abs(e.x-R.x)<V.w*.45&&Math.abs(e.y-R.y)<V.h*.4){R.regalo=rnd(36,58)/R.s.fortuna;const w={};for(const k in BONUS)w[k]=BONUS[k].peso;R.ogg.push({k:pesata(w),x:e.x,y:e.y,t:0,b:1})}
+  if(R.eff.coppa>0&&Math.random()<.3)moneta(e.x,e.y,1);
   gemma(e.x,e.y,e.n.xp);const f=R.s.fortuna;if(Math.random()<.038*f)moneta(e.x+rnd(-5,5),e.y,Math.random()<.1*f?5:1);else if(Math.random()<.003*f)R.ogg.push({k:'arancia',x:e.x,y:e.y,t:0});else if(Math.random()<.0012*f)R.ogg.push({k:'calamita',x:e.x,y:e.y,t:0})}
 function gemma(x,y,v){if(R.nGem>260){for(const o of R.ogg)if(o.k==='xp'&&!o.tira){o.v+=v;return}}R.ogg.push({k:'xp',x:x+rnd(-3,3),y:y+rnd(-3,3),v,t:0})}
 function moneta(x,y,v){R.ogg.push({k:'moneta',x,y,v,t:rnd(3)})}
@@ -1125,14 +1141,14 @@ function passo(dt){
   if(!nascosto()){R.esca.x=R.x;R.esca.y=R.y}
   if(R.rete)passoRete(dt);
   const fermo=R.giu||R.rete&&R.stato!=='gioco';let ix=fermo?0:ing.x,iy=fermo?0:ing.y;const im=Math.hypot(ix,iy);if(im>1){ix/=im;iy/=im}R.mosso=im>.12;
-  const vg=R.s.vel*(R.buff&&(R.buff.k==='sgommata'||R.buff.k==='volata')?1.9:R.buff&&R.buff.k==='fantasma'?1.25:1);const bagnato=pioggia(),kv=vg*(R.abbaglio>0?.5:1);R.abbaglio=Math.max(0,R.abbaglio-dt);{const k=bagnato?Math.min(1,dt*2.4):1;R.ivx+=(ix*kv-R.ivx)*k;R.ivy+=(iy*kv-R.ivy)*k;R.x+=R.ivx*dt;R.y+=R.ivy*dt}
+  const vg=R.s.vel*(R.buff&&(R.buff.k==='sgommata'||R.buff.k==='volata')?1.9:R.buff&&R.buff.k==='fantasma'?1.25:1)*(R.eff.caffe>0?1.35:1);const bagnato=pioggia(),kv=vg*(R.abbaglio>0?.5:1);R.abbaglio=Math.max(0,R.abbaglio-dt);{const k=bagnato?Math.min(1,dt*2.4):1;R.ivx+=(ix*kv-R.ivx)*k;R.ivy+=(iy*kv-R.ivy)*k;R.x+=R.ivx*dt;R.y+=R.ivy*dt}
   if(R.mosso){R.fx=ix/Math.min(1,im);R.fy=iy/Math.min(1,im);R.passo+=dt*9;if(Math.abs(ix)>.08)R.verso=ix>0?1:-1}
   ostacoli(R,7);const B=R.T.bordi;R.x=clamp(R.x,B.s,R.T.w-B.d);R.y=clamp(R.y,B.a,R.T.h-B.b);
   {const o=R.giu&&R.guarda&&amici.get(R.guarda)||R,cx=clamp(o.x,V.w/2,Math.max(V.w/2,R.T.w-V.w/2)),cy=clamp(o.y-6,V.h/2,Math.max(V.h/2,R.T.h-V.h/2)); // da terra si segue un compagno
     R.cam=R.giu?.6:Math.max(0,R.cam-dt);const k=R.cam?Math.min(1,dt*(R.giu?6:12)):1;R.cx+=(cx-R.cx)*k;R.cy+=(cy-R.cy)*k}
   if(R.s.cura&&!R.giu){R.hp=Math.min(R.s.vita,R.hp+R.s.cura*dt)}
   if(R.osp){griglia();ospiteNemici(dt)}else{ondata(dt);griglia();muoviNemici(dt)}
-  if(R.giu)nubiEBombe(dt);else{armi(dt);mossa(dt);guardaCoppie()}muoviTiri(dt);passoEvento(dt);muoviOstili(dt);if(!R.giu)raccogli(dt);effetti(dt);
+  if(R.giu)nubiEBombe(dt);else{armi(R.eff.caffe>0?dt*1.7:dt);mossa(dt);guardaCoppie()}passoBonus(dt);muoviTiri(dt);passoEvento(dt);muoviOstili(dt);if(!R.giu)raccogli(dt);effetti(dt);
   // pulizia
   let k=0;const n=R.nem;for(let i=0;i<n.length;i++)if(!n[i].morto)n[k++]=n[i];n.length=k;
   while(R.xp>=R.serve&&!R.fine){R.xp-=R.serve;R.liv++;R.daScegliere++;R.serve=5+Math.floor((R.liv-1)*6+Math.pow(Math.max(0,R.liv-8),1.7)*2)}
@@ -1238,6 +1254,19 @@ function mossa(dt){nubiEBombe(dt);const f=1+R.t/75;R.carica=Math.min(1,R.carica+
   if(R.carica<1)return;const v=nemiciVicini(R.x,R.y,115,10);if(v.length<7&&!v.some(e=>e.boss)&&!(R.hp<R.s.vita*.4&&v.length>1))return;
   const M=MOSSE[R.P.mossa];R.carica=0;M.usa(f);scritta(R.x,R.y-34,M.nome.toUpperCase(),'#ffd23f');suona('mossa');vibra(30)}
 
+/* ---------- oggetti speciali ---------- */
+const forzaBonus=()=>1+R.t/70; // cresce come la vita dei nemici
+function prendiBonus(k){const b=BONUS[k];annuncio(b.nome+'!',b.testo);vibra([30,30,60]);if(b.t)R.eff[k]=b.t;
+  R.part.push({anello:1,x:R.x,y:R.y,r:8,R:90,t:.4,T:.4,c:b.c});
+  if(k==='petardo'){lampo('#ffffff',.35);R.scossa=.6;suona('scoppio');for(const e of nemiciVicini(R.x,R.y,999,999)){if(!e.boss)ferisci(e,(e.hp+20)*1.6/R.s.danno,'petardo');else ferisci(e,130*forzaBonus(),'petardo')}}
+  else if(k==='cronometro'){R.ostili.length=0;lampo('#3aa7e0',.3);suona('triplice')}else suona(k==='bengala'?'scoppio':'tesoro')}
+const RAGGIO_B=64;
+function passoBonus(dt){R.regalo-=dt;for(const k in R.eff)if(R.eff[k]>0)R.eff[k]=Math.max(0,R.eff[k]-dt);if(R.giu){R.eff={};return}
+  R.bEff-=dt;if(R.bEff>0||!(R.eff.bengala>0||R.eff.cronometro>0))return;R.bEff=.3;
+  if(R.eff.bengala>0){const r=RAGGIO_B*R.s.area;vicino(R.x,R.y,r,(e,dx,dy)=>{ferisci(e,13*forzaBonus(),'bengala',dx*.4,dy*.4)});for(let i=0;i<5;i++){const a=rnd(TAU);particella(R.x+Math.cos(a)*r*.8,R.y+Math.sin(a)*r*.7,scegli(['#ff7a1a','#ffd23f','#e5352f']),40)}}
+  // il blocco dura poco più dell'intervallo, così finisce insieme all'oggetto; per gli ospiti lo applica chi guida
+  if(R.eff.cronometro>0)for(const e of nemiciVicini(R.x,R.y,999,999)){if(e.boss){e.lento=Math.max(e.lento,.6);continue}e.stord=Math.max(e.stord,R.osp?.7:.5);if(R.osp&&!((e.tb||0)>R.t)){e.tb=R.t+.45;ferisci(e,1,'cronometro');const c=R.colpi.get(e.id);if(c)c.fl|=8}}}
+
 /* ---------- evoluzioni a coppie ---------- */
 const compagna=w=>R.armi.find(o=>o.id===COPPIE[w.id].con),pronta=w=>{const c=compagna(w);return!w.evo&&w.liv>=MAXL&&!!c&&c.liv>=MAXL};
 const comeEvolve=id=>`insieme a ${ARMI[COPPIE[id].con].nome}, tutte e due al livello ${MAXL}, dal forziere di un mini boss`;
@@ -1272,8 +1301,8 @@ function muoviTiri(dt){const L=R.tiri;for(let i=L.length-1;i>=0;i--){const o=L[i
 /* ---------- oggetti a terra ---------- */
 function raccogli(dt){const L=R.ogg,rg=R.s.raggio;let ng=0;for(let i=L.length-1;i>=0;i--){const o=L[i];o.t+=dt;if(o.k==='xp')ng++;const dx=R.x-o.x,dy=R.y-6-o.y,d=Math.hypot(dx,dy)||1;
     if(o.k==='xp'||o.k==='moneta'||o.k==='arancia'){if(!o.tira&&d<rg)o.tira=60;if(o.tira){o.tira=Math.min(420,o.tira+dt*620);o.x+=dx/d*Math.min(d,o.tira*dt);o.y+=dy/d*Math.min(d,o.tira*dt)}}
-    if(d<(o.k==='forziere'?18:11)){let via=true;switch(o.k){case'xp':R.xp+=o.v*(pioggia()?2:1);suona('xp');break;case'moneta':incassa(o.v);suona('moneta');break;case'arancia':cura(25);suona('carta');break;
-        case'calamita':for(const q of L)if(q.k==='xp'||q.k==='moneta')q.tira=q.tira||120;suona('tesoro');break;case'forziere':if(R.forziere)via=false;else R.forziere=true;break}
+    if(d<(o.k==='forziere'||o.b?18:11)){let via=true;switch(o.k){case'xp':R.xp+=o.v*(pioggia()?2:1);suona('xp');break;case'moneta':incassa(o.v);suona('moneta');break;case'arancia':cura(25);suona('carta');break;
+        case'calamita':for(const q of L)if(q.k==='xp'||q.k==='moneta')q.tira=q.tira||120;suona('tesoro');break;case'forziere':if(R.forziere)via=false;else R.forziere=true;break;default:if(BONUS[o.k])prendiBonus(o.k)}
       if(via)L[i]=L[L.length-1],L.pop()}}
   R.nGem=ng;
   for(let i=R.fig.length-1;i>=0;i--){const f=R.fig[i];if(Math.hypot(f.x-R.x,f.y-R.y)<20){R.fig.splice(i,1);S.fig.push(f.id);R.trovate.push(f);conta('figurine',S.fig.length,true);if(f.personaggio&&!S.pers.includes(f.personaggio))S.pers.push(f.personaggio);if(f.monete){R.monete+=f.monete;S.monete+=f.monete}
@@ -1423,7 +1452,7 @@ async function entraFuori(nome){
    - Chi esce può rientrare con livello e armi (vedi RIENTRO).
    Quello che arriva dagli altri non è affidabile: si legge solo ciò che è previsto.
    ===================================================================== */
-const PROTO=4,POSTI=4,RITMO=1/12,TETTO=3950;
+const PROTO=5,POSTI=4,RITMO=1/12,TETTO=3950;
 const COLORI_AMICI=['#ffd23f','#38c6f4','#ff7ab0'];
 let rete=null,avvisoRete='',occupato=false,codiceScritto='';
 const amici=new Map();                 // compagni di stanza, per identificativo
@@ -1489,7 +1518,7 @@ function applicaSosta(){if(rete)metteSosta(rete.pa.on,rete.pa.da)}
 function metteSosta(on,da){if(!R||!R.rete||R.stato==='fine'||R.fine)return;const era=!!R.sosta;R.sosta=on;R.sostaDa=da;
   if(on){rilascia();if(R.stato==='gioco'||R.stato==='pausa')mostraPausa()}else if(era){R.inv=Math.max(R.inv,2);if(R.stato==='pausa')riprendi();annuncio('Si riparte!')}}
 /* ---------- classifica: ognuno pubblica i propri numeri ---------- */
-const mieiNumeri=()=>{const D=Object.entries(R.danni).sort((a,b)=>b[1]-a[1]),t=D[0]&&R.armi.find(w=>w.id===D[0][0]);return[Math.round(D.reduce((s,d)=>s+d[1],0)),R.conto.ko,R.monete,R.liv,R.conto.rialzi,R.conto.giu,Math.round(R.conto.presi),D[0]?D[0][0]:'',t&&t.evo?1:0]};
+const mieiNumeri=()=>{const D0=Object.entries(R.danni),D=D0.filter(d=>ARMI[d[0]]).sort((a,b)=>b[1]-a[1]),t=D[0]&&R.armi.find(w=>w.id===D[0][0]);return[Math.round(D0.reduce((s,d)=>s+d[1],0)),R.conto.ko,R.monete,R.liv,R.conto.rialzi,R.conto.giu,Math.round(R.conto.presi),D[0]?D[0][0]:'',t&&t.evo?1:0]};
 function leggiNumeri(d,a){const s=d.s;if(!R||!R.rete||!Array.isArray(s)||s[0]!==rete.run||typeof s[1]!=='string'||s[1].length>12||s[1]===R.gett||!R.clas.has(s[1])&&R.clas.size>7)return;
   const v=s.slice(2,9).map(x=>intero(x,0,1e9,0));while(v.length<7)v.push(0);R.clas.set(s[1],{nome:a.sopr||corto(a.nome),url:a.url,v:[...v,ARMI[s[9]]?s[9]:'',s[10]===1?1:0]});if(schermo==='fine'&&$('clas'))$('clas').innerHTML=classifica()}
 const VOCI=[['Danni fatti',0,1],['Nemici battuti',1,1],['Monete',2,1],['Livello',3,1],['Compagni rialzati',4,1],['Volte a terra',5,0],['Danni subiti',6,0]],breve=n=>n>=1e6?(n/1e6).toFixed(1).replace('.',',')+' mln':n>=1e4?(n/1e3).toFixed(n<1e5?1:0).replace('.',',')+'k':''+n;
@@ -1552,7 +1581,7 @@ function segnaColpo(e,d){let c=R.colpi.get(e.id);if(!c){c={tot:0,h:[],inv:0,fl:0
 function applicaColpi(){let per=null;for(const a of amici.values()){if(a.dIn===undefined||a.ack===a.n)continue;const L=new Lente(a.dIn);a.ack=a.n;a.dIn=undefined;if(!L.n)continue;
     if(!per){per=new Map();for(const e of R.nem)if(!e.morto)per.set(e.id&65535,e)}
     while(L.n>=6){const e=per.get(L.w()),tot=L.t(),fl=L.b();if(!e||e.morto)continue;const m=e.dm||(e.dm={});const dd=tot-(m[a.id]||0);if(dd<=0)continue;m[a.id]=tot;e.hp-=dd;e.fl=.09;
-      if(fl&2)e.stord=Math.max(e.stord,2.6);else if(fl&1)e.stord=Math.max(e.stord,.6);if(fl&4)e.lento=Math.max(e.lento,1);const q=Math.hypot(e.x-a.x,e.y-a.y)||1;e.kx+=(e.x-a.x)/q*130/e.massa;e.ky+=(e.y-a.y)/q*130/e.massa;if(e.hp<=0)elimina(e);if(R.fine)return}}}
+      if(fl&2)e.stord=Math.max(e.stord,2.6);else if(fl&1)e.stord=Math.max(e.stord,fl&8?1.1:.6);if(fl&4)e.lento=Math.max(e.lento,1);if(!(fl&8)){const q=Math.hypot(e.x-a.x,e.y-a.y)||1;e.kx+=(e.x-a.x)/q*130/e.massa;e.ky+=(e.y-a.y)/q*130/e.massa}if(e.hp<=0)elimina(e);if(R.fine)return}}}
 
 /* ---------- a ogni passo di gioco ---------- */
 function passoRete(dt){const ora=performance.now();let att=0;R.vivi=[];if(!nascosto())R.vivi.push(R);
@@ -1573,6 +1602,7 @@ function barraGuarda(){const a=amici.get(R.guarda),n=inPiedi().length,b=(d,t,s)=
 
 /* ---------- invio ---------- */
 function visibili(){const p=new Penna(),max=40;let n=0;const u=(k,x,y,a,b)=>{if(n++<max)p.b(k).w(x).w(y).b(a).b(b)},s=v=>clamp(Math.round(v/4),-127,127)+128;
+  if(R.eff.bengala>0)u(11,R.x,R.y,Math.min(255,RAGGIO_B*R.s.area),0);
   for(const o of R.nubi)u(11,o.x,o.y,Math.min(255,o.r),o.c);for(const o of R.onde)if(o.att<=0)u(8,R.x,R.y,Math.min(255,o.r),o.evo?1:0);
   for(const o of R.scivoli)if(o.px)u(9,o.px,o.py,Math.min(255,o.lar),(Math.atan2(o.dy,o.dx)/TAU*256)&255);
   for(const w of R.armi){if(w.pos)for(const q of w.pos)u(10,q[0],q[1],w.evo?1:0,0);if(w.m)for(const m of w.m)u(13,m.x,m.y,w.evo?1:0,m.verso>0?1:0)}
@@ -1665,8 +1695,10 @@ function disegna(){
   for(const o of R.onde)if(o.att<=0){g.globalAlpha=clamp(1.3-o.r/o.R,.25,1);cerchioPix(g,R.x,R.y-4,o.r,.92,o.evo?'#ffd23f':'#ffffff',3);cerchioPix(g,R.x,R.y-4,o.r-6,.92,o.evo?'#fff':'#ffe88a',2);g.globalAlpha=1}
   // oggetti a terra
   for(const o of R.ogg){if(!dentro(o.x,o.y,20))continue;let s,b=0;switch(o.k){case'xp':s=SP.stella[o.v<3?0:o.v<12?1:2];break;case'moneta':{const f=(R.t*7+o.t*3|0)%4;s=SP.moneta[f===3?1:f];break}
-      case'arancia':s=SP.arancia;b=Math.sin(R.t*4)*1.5;break;case'calamita':s=SP.calamita;b=Math.sin(R.t*4)*1.5;break;case'forziere':s=SP.forziere;b=Math.abs(Math.sin(R.t*4))*3;g.drawImage(SP.ombraG,q(o.x-9),q(o.y+6));break}
+      case'arancia':s=SP.arancia;b=Math.sin(R.t*4)*1.5;break;case'calamita':s=SP.calamita;b=Math.sin(R.t*4)*1.5;break;case'forziere':s=SP.forziere;b=Math.abs(Math.sin(R.t*4))*3;g.drawImage(SP.ombraG,q(o.x-9),q(o.y+6));break;
+      default:if(!BONUS[o.k])continue;s=IC[o.k];b=3+Math.sin(R.t*5)*2;g.globalAlpha=.35+.15*Math.sin(R.t*8);g.fillStyle=BONUS[o.k].c;ellisse(g,q(o.x),q(o.y),15,13);g.globalAlpha=1;cerchioPix(g,o.x,o.y,15,.87,'#fff',1);g.drawImage(s,q(o.x-10),q(o.y-10-b),20,20);continue}
     g.drawImage(s,q(o.x-s.width/2),q(o.y-s.height/2-b))}
+  if(R.eff.bengala>0){const r=RAGGIO_B*R.s.area;g.globalAlpha=R.eff.bengala<1.5&&Math.sin(R.t*20)>0?.1:.24;g.fillStyle='#ff7a1a';ellisse(g,q(R.x),q(R.y-3),r,r*.88);g.globalAlpha=1;for(let i=0;i<8;i++){const a=i/8*TAU+R.t*2.6,s=SP.fuoco[(R.t*10+i|0)%2];g.drawImage(s,q(R.x+Math.cos(a)*r*.86-8),q(R.y-3+Math.sin(a)*r*.76-8),16,16)}}
   if(R.ev&&!R.ev.esito)disegnaEvento(g,q);
   // corpi e ostacoli ordinati per profondità
   ordine.length=0;for(const e of R.nem)if(!e.morto&&dentro(e.x,e.y,40))ordine.push(e);for(const o of R.M.O)if(o.sx<ox+V.w&&o.sx+o.s.width>ox&&o.sy<oy+V.h&&o.sy+o.s.height>oy)ordine.push(o);
@@ -1712,6 +1744,7 @@ function disegna(){
   if(T.notte)g.drawImage(buio(),0,0);
   if(pioggia())disegnaPioggia(g);
   if(R.hp<R.s.vita*.3&&!R.fine){g.globalAlpha=.25+.15*Math.sin(R.t*7);g.fillStyle='#e5352f';g.fillRect(0,0,V.w,5);g.fillRect(0,V.h-5,V.w,5);g.fillRect(0,0,5,V.h);g.fillRect(V.w-5,0,5,V.h);g.globalAlpha=1}
+  if(R.eff.cronometro>0){g.globalAlpha=.2;g.fillStyle='#3aa7e0';g.fillRect(0,0,V.w,V.h);g.globalAlpha=1}
   if(R.lampo){g.globalAlpha=.4*R.lampo.t/R.lampo.T;g.fillStyle=R.lampo.c;g.fillRect(0,0,V.w,V.h);g.globalAlpha=1}
   if(!R.fine){for(const f of R.fig){const d=Math.hypot(f.x-R.x,f.y-R.y);if(d<R_INDIZIO)freccia(g,f.x-ox,f.y-oy,SP.freccia,SP.figurina)}
     for(const o of R.ogg)if(o.k==='forziere')freccia(g,o.x-ox,o.y-oy,SP.frecciaR,SP.forziere);
@@ -1815,6 +1848,7 @@ function uiCollezione(){const nf=STAGE.reduce((a,s)=>a+s.figurine.length,0),K=Ob
   $('collezioneIn').innerHTML=testa_('Collezione')+`<h3 class="sez">Figurine ${S.fig.length} di ${nf}</h3><div class="album">${STAGE.map(s=>s.figurine.map(f=>{const ok=S.fig.includes(f.id),ic=f.arma||(f.monete?'monete':'maglia');return`<div class="pan ${ok?'':'vuota'}"><div class="q">${img(ic)}</div><b>${ok?f.nome:'Da trovare'}</b><p>${ok?f.premio:f.indizio}<br>${s.nome}</p></div>`}).join('')).join('')}</div>
   <h3 class="sez">Evoluzioni segrete ${S.evo.length} di ${K.length}</h3><div class="pan nota">Ogni arma ha una compagna segreta. Portale tutte e due al livello ${MAXL}, poi apri il forziere di un mini boss.</div><div class="lista l2">${K.map(k=>{const a=ARMI[k],ok=S.evo.includes(k),disp=armaDisponibile(k)||ok,s=S.soffiate.includes(k);return`<div class="pan voce" style="grid-template-columns:40px 1fr${!ok&&!s&&disp?' auto':''}">${img(ok?k+'_e':disp?k:'lucchetto')}<div><b>${ok?a.evo.nome:disp?a.nome:'Arma bloccata'}</b><p>${ok?'Si ottiene '+comeEvolve(k):!disp?(a.costo?'Si sblocca nel negozio':'Si sblocca con una figurina'):s?`"${COPPIE[k].soffiata}"`:'Segreto da scoprire'}</p></div>${!ok&&!s&&disp?`<button class="btn" data-act="soffiata:${k}" ${S.monete<COSTO_SOFFIATA?'disabled':''} aria-label="Compra una soffiata, ${COSTO_SOFFIATA} monete">${img('segreto')}${COSTO_SOFFIATA}</button>`:''}</div>`}).join('')}</div>
   <div class="pan nota">Le soffiate costano ${COSTO_SOFFIATA} monete e sono solo indovinelli.</div>
+  <h3 class="sez">Oggetti in campo</h3><div class="pan nota">Li lascia ogni tanto un nemico battuto: passaci sopra per usarli.</div><div class="lista l2">${Object.keys(BONUS).map(k=>`<div class="pan voce" style="grid-template-columns:40px 1fr">${img(k)}<div><b>${BONUS[k].nome}</b><p>${BONUS[k].testo}</p></div></div>`).join('')}</div>
   <h3 class="sez">Rosa ${S.pers.length} di ${PERSONAGGI.length}, stage ${S.stage.length} di ${STAGE.length}</h3><div class="pan nota">${PERSONAGGI.map(p=>`${S.pers.includes(p.id)?'✓':'·'} ${esc(p.nome)}, ${p.ruolo.toLowerCase()}`).join('<br>')}<br>${STAGE.map(p=>`${S.stage.includes(p.id)?'✓':'·'} ${p.nome}`).join('<br>')}</div>`}
 function uiObiettivi(){const v=o=>Math.min(o.n,S.conti[o.conto]||0),f=S.obFatti.length,L=[...OBIETTIVI].sort((a,b)=>S.obFatti.includes(a.id)-S.obFatti.includes(b.id));
   $('obiettiviIn').innerHTML=testa_('Obiettivi')+`<h3 class="sez">Raggiunti ${f} di ${OBIETTIVI.length}</h3><div class="lista l2">${L.map(o=>{const ok=S.obFatti.includes(o.id);return`<div class="pan voce ${ok?'fatto':''}">${img('coppa')}<div><b>${o.nome}</b><p>${o.testo}</p>${ok?'':`<div class="avanza"><i style="width:${v(o)/o.n*100}%"></i></div>`}</div><span class="riga">${ok?'Fatto':`${img('monete')}<b>${o.premio}</b>`}</span></div>`}).join('')}</div>`}
@@ -1862,7 +1896,7 @@ function hud(tutto){if(!R)return;if(tutto)hudPrec={};
   metti('slotP',R.pot.map(w=>w.id+w.liv).join(),e=>e.innerHTML=R.pot.map(w=>`<span>${img(w.id)}<em style="width:${w.liv*4}px"></em></span>`).join(''));
   const b=R.boss;metti('boss',b?1:0,(e,v)=>e.style.display=v?'block':'none');if(b){metti('bnome',b.n.nome,testo);metti('bvita',Math.ceil(clamp(b.hp/b.mx,0,1)*100),(e,v)=>e.style.width=v+'%')}
   metti('evento',R.ev&&!R.ev.esito?EVENTI[R.ev.k].breve+' '+Math.max(0,Math.ceil(R.ev.t)):'',testo);
-  metti('squadra',R.rete?rigaSquadra():'',(e,v)=>e.innerHTML=v);metti('spett',R.giu&&R.rete&&!R.fine&&R.tGiu>.8?barraGuarda():'',(e,v)=>e.innerHTML=v);
+  metti('squadra',R.rete?rigaSquadra():'',(e,v)=>e.innerHTML=v);{const L=Object.keys(BONUS).filter(k=>R.eff[k]>0);metti('effetti',L.map(k=>k+Math.ceil(R.eff[k]/BONUS[k].t*24)).join(),e=>e.innerHTML=L.map(k=>`<span>${img(k)}<em style="width:${Math.ceil(R.eff[k]/BONUS[k].t*24)}px"></em></span>`).join(''))}metti('spett',R.giu&&R.rete&&!R.fine&&R.tGiu>.8?barraGuarda():'',(e,v)=>e.innerHTML=v);
   if(R.t>5&&$('aiuto').style.opacity!=='0')$('aiuto').style.opacity=0;R.hudAlto=118}
 let trT=0;function traguardo(o){const e=$('traguardo');e.innerHTML=`${img('coppa')}<span><b>${o.nome}</b><br>Obiettivo raggiunto: +${o.premio}</span>`;e.classList.add('on');clearTimeout(trT);trT=setTimeout(()=>e.classList.remove('on'),3800);suona('tesoro')}
 function annuncio(t,s=''){const e=$('avviso');e.textContent=t;if(s){const m=document.createElement('small');m.textContent=s;e.append(m)}e.style.opacity=1;clearTimeout(annT);annT=setTimeout(()=>e.style.opacity=0,2600)}
