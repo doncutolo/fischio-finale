@@ -121,7 +121,7 @@ input{font-weight:700}.gruppi{display:grid;gap:13px}.scelta{display:grid;gap:6px
 .voce>img{width:40px}.voce p{font-size:15px}
 .tacche{display:flex;gap:2px;margin-top:5px;flex-wrap:wrap}.sfida{background:#ffe9a0}.stg .tacche i{width:14px;height:14px}.tacche i{width:9px;height:9px;background:#cbd1c1}.tacche i.si{background:var(--rosso)}
 .voce .btn{font-size:17px;min-width:86px;min-height:46px}
-.voce .btn img{width:16px}
+.voce .btn img{width:16px}.voce .btn small{display:block;font-size:14px;line-height:1.1}.pronto{background:#fff3b0}.pronto .btn{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:0 6px;padding:5px 10px;min-width:104px}.pronto .btn small{grid-column:1/-1}.bollo{background:var(--rosso);color:#fff;padding:1px 8px;margin-left:8px;font-size:16px}
 .lista{display:grid;gap:10px}
 @media(min-width:700px){.lista.l2{grid-template-columns:1fr 1fr}}
 </style>
@@ -534,19 +534,19 @@ const NEMICI = {
    vel e vita correggono quelle degli ultras. ARRIVI = secondi (300 e 480 sono le invasioni). */
 const ARRIVI=[6,105,215,300,395,480];
 const CITTA=[
-  { nome:'Milano', testo:'Vanno di corsa: hanno un aperitivo alle sette', vel:1.1, vita:.88, maglia:'#d5222c', maglia2:'#1b1830', sciarpa:'#d5222c', sciarpa2:'#1b1830' },
-  { nome:'Milano, l\'altra metà', testo:'Sciarpa diversa, stessa fretta', vel:1.1, vita:.88, maglia:'#2456c9', maglia2:'#1b1830', sciarpa:'#2456c9', sciarpa2:'#1b1830' },
-  { nome:'Roma', testo:'Il raccordo era bloccato, ma sono arrivati', vel:.95, vita:1.08, maglia:'#a3202f', maglia2:'#f7a81b', sciarpa:'#f7a81b', sciarpa2:'#a3202f' },
-  { nome:'Roma, l\'altra sponda', testo:'Un\'altra sciarpa, lo stesso traffico', vel:.95, vita:1.08, maglia:'#8fd0f2', maglia2:'#ffffff', sciarpa:'#ffffff', sciarpa2:'#5bb4e5' },
-  { nome:'Torino', testo:'In fila ordinata, e nessuno si sposta', vel:.92, vita:1.14, maglia:'#f4f4f4', maglia2:'#1b1830', sciarpa:'#ffffff', sciarpa2:'#1b1830' },
-  { nome:'Torino, sponda opposta', testo:'Testa bassa e avanti tutta', vel:1.04, vita:.97, maglia:'#7a1f2e', maglia2:'#ffffff', sciarpa:'#7a1f2e', sciarpa2:'#ffffff' },
-  { nome:'Napoli', testo:'Cantano senza mai riprendere fiato', vel:1.05, vita:.96, maglia:'#22a3e6', maglia2:'#ffffff', sciarpa:'#22a3e6', sciarpa2:'#ffffff' },
-  { nome:'Firenze', testo:'Prima criticano la tua tecnica, poi attaccano', vel:1, vita:1, maglia:'#6b3fa8', maglia2:'#ffffff', sciarpa:'#6b3fa8', sciarpa2:'#ffffff' },
-  { nome:'Bologna', testo:'Vengono da un pranzo lungo: lenti ma solidi', vel:.88, vita:1.2, maglia:'#b3202e', maglia2:'#1f3f8e', sciarpa:'#1f3f8e', sciarpa2:'#d5222c' },
-  { nome:'Verona', testo:'Innamorati, ma non di te', vel:1, vita:1, maglia:'#ffd23f', maglia2:'#1f3f9e', sciarpa:'#1f3f9e', sciarpa2:'#ffd23f' },
-  { nome:'Palermo', testo:'Hanno attraversato lo Stretto solo per te', vel:1.03, vita:.98, maglia:'#ff9cc4', maglia2:'#1b1830', sciarpa:'#ff9cc4', sciarpa2:'#1b1830' },
-  { nome:'Salerno', testo:'Scesi dal lungomare: con questi non si scherza', vel:1.04, vita:1.02, maglia:'#8c1c3a', maglia2:'#ffffff', sciarpa:'#ffffff', sciarpa2:'#3aa7e0' },
-  { nome:'Bari', testo:'Arrivano con il vento di mare alle spalle', vel:1.06, vita:.94, maglia:'#ffffff', maglia2:'#e5352f', sciarpa:'#e5352f', sciarpa2:'#ffffff' },
+  { nome:'Milano', gente:'milanesi', testo:'Vanno di corsa: hanno un aperitivo alle sette', vel:1.1, vita:.88, maglia:'#d5222c', maglia2:'#1b1830', sciarpa:'#d5222c', sciarpa2:'#1b1830' },
+  { nome:'Milano, l\'altra metà', gente:'milanesi', testo:'Sciarpa diversa, stessa fretta', vel:1.1, vita:.88, maglia:'#2456c9', maglia2:'#1b1830', sciarpa:'#2456c9', sciarpa2:'#1b1830' },
+  { nome:'Roma', gente:'romani', testo:'Il raccordo era bloccato, ma sono arrivati', vel:.95, vita:1.08, maglia:'#a3202f', maglia2:'#f7a81b', sciarpa:'#f7a81b', sciarpa2:'#a3202f' },
+  { nome:'Roma, l\'altra sponda', gente:'romani', testo:'Un\'altra sciarpa, lo stesso traffico', vel:.95, vita:1.08, maglia:'#8fd0f2', maglia2:'#ffffff', sciarpa:'#ffffff', sciarpa2:'#5bb4e5' },
+  { nome:'Torino', gente:'torinesi', testo:'In fila ordinata, e nessuno si sposta', vel:.92, vita:1.14, maglia:'#f4f4f4', maglia2:'#1b1830', sciarpa:'#ffffff', sciarpa2:'#1b1830' },
+  { nome:'Torino, sponda opposta', gente:'torinesi', testo:'Testa bassa e avanti tutta', vel:1.04, vita:.97, maglia:'#7a1f2e', maglia2:'#ffffff', sciarpa:'#7a1f2e', sciarpa2:'#ffffff' },
+  { nome:'Napoli', gente:'napoletani', testo:'Cantano senza mai riprendere fiato', vel:1.05, vita:.96, maglia:'#22a3e6', maglia2:'#ffffff', sciarpa:'#22a3e6', sciarpa2:'#ffffff' },
+  { nome:'Firenze', gente:'fiorentini', testo:'Prima criticano la tua tecnica, poi attaccano', vel:1, vita:1, maglia:'#6b3fa8', maglia2:'#ffffff', sciarpa:'#6b3fa8', sciarpa2:'#ffffff' },
+  { nome:'Bologna', gente:'bolognesi', testo:'Vengono da un pranzo lungo: lenti ma solidi', vel:.88, vita:1.2, maglia:'#b3202e', maglia2:'#1f3f8e', sciarpa:'#1f3f8e', sciarpa2:'#d5222c' },
+  { nome:'Verona', gente:'veronesi', testo:'Innamorati, ma non di te', vel:1, vita:1, maglia:'#ffd23f', maglia2:'#1f3f9e', sciarpa:'#1f3f9e', sciarpa2:'#ffd23f' },
+  { nome:'Palermo', gente:'palermitani', testo:'Hanno attraversato lo Stretto solo per te', vel:1.03, vita:.98, maglia:'#ff9cc4', maglia2:'#1b1830', sciarpa:'#ff9cc4', sciarpa2:'#1b1830' },
+  { nome:'Salerno', gente:'salernitani', testo:'Scesi dal lungomare: con questi non si scherza', vel:1.04, vita:1.02, maglia:'#8c1c3a', maglia2:'#ffffff', sciarpa:'#ffffff', sciarpa2:'#3aa7e0' },
+  { nome:'Bari', gente:'baresi', testo:'Arrivano con il vento di mare alle spalle', vel:1.06, vita:.94, maglia:'#ffffff', maglia2:'#e5352f', sciarpa:'#e5352f', sciarpa2:'#ffffff' },
 ];
 
 /* ---------- BOSS ----------
@@ -1433,7 +1433,7 @@ function anteprima(st){ if(st.foto)return st.foto;const M=mappa(st),w=520,h=230,
    Copia locale + copia privata legata all'account, quando disponibili.
    ===================================================================== */
 const CHIAVE='fischio-finale-v1';
-const nuovoSalvataggio=()=>({v:3,era:0,ts:0,monete:0,pers:['contropiedista','velocista'],stage:['campetto'],fig:[],evo:[],armi:[],soffiate:[],rosa:{},conti:{},obFatti:[],sopr:'',negozio:{},record:{},vittorie:{},stelle:{},pv:[],storia:[],rapida:{},esp:0,espL:1,stile:{},armaIn:'',big:0,scarti:0,mercato:false,copie:{},gioc:{},var:{},digiuno:{},look:{},album:[],sfida:'',partite:0,ultimo:{pers:'contropiedista',stage:'campetto'},opz:{suoni:true,musica:true,vibra:true}});
+const nuovoSalvataggio=()=>({v:3,era:0,ts:0,monete:0,pers:['contropiedista','velocista'],stage:['campetto'],fig:[],evo:[],armi:[],soffiate:[],rosa:{},conti:{},obFatti:[],daRis:[],sopr:'',negozio:{},record:{},vittorie:{},stelle:{},pv:[],storia:[],rapida:{},esp:0,espL:1,stile:{},armaIn:'',big:0,scarti:0,mercato:false,copie:{},gioc:{},var:{},digiuno:{},look:{},album:[],sfida:'',partite:0,ultimo:{pers:'contropiedista',stage:'campetto'},opz:{suoni:true,musica:true,vibra:true}});
 // accetta solo valori previsti: la rosa può arrivare anche da un codice incollato
 function rosaValida(r){if(!r||typeof r!=='object')return null;const o={},a={},A=r.aspetto&&typeof r.aspetto==='object'?r.aspetto:{};
   if(typeof r.nome==='string'&&r.nome.trim())o.nome=r.nome.replace(/\s+/g,' ').trim().slice(0,24);if(Number.isInteger(r.numero)&&r.numero>0&&r.numero<100)o.numero=r.numero;
@@ -1457,7 +1457,7 @@ function valido(d){ // ricostruisce un salvataggio pulito, scartando valori impo
   if(d.v===2){ // prezzi scesi: la differenza torna in tasca
     const V=COSTI_V2,somma=(c,l)=>c.slice(0,l).reduce((a,b)=>a+b,0);for(const n of NEGOZIO){const l=s.negozio[n.id],vecchi=n.costi.map((_,i)=>Math.round(V.base[n.id]*Math.pow(V.crescita,i)/10)*10);s.monete+=Math.max(0,somma(vecchi,l)-somma(n.costi,l))}
     for(const k of s.armi)s.monete+=Math.max(0,V.armi[k]-ARMI[k].costo);for(const p of PERSONAGGI)if(V.pers[p.id]&&s.pers.includes(p.id))s.monete+=Math.max(0,V.pers[p.id]-p.costo);s.monete+=s.soffiate.length*(V.soffiata-COSTO_SOFFIATA)}
-  for(const o of OBIETTIVI)if(num(d.conti?.[o.conto]))s.conti[o.conto]=num(d.conti[o.conto]);s.obFatti=el(d.obFatti,x=>OBIETTIVI.some(o=>o.id===x));
+  for(const o of OBIETTIVI)if(num(d.conti?.[o.conto]))s.conti[o.conto]=num(d.conti[o.conto]);s.obFatti=el(d.obFatti,x=>OBIETTIVI.some(o=>o.id===x));s.daRis=el(d.daRis,x=>s.obFatti.includes(x)); // chi li aveva già incassati non trova nulla da riscuotere
   for(const t of STAGE){const p=(o,k)=>num(o?.[k])||num(o?.[k+':difficile']);if(p(d.record,t.id))s.record[t.id]=p(d.record,t.id);if(p(d.vittorie,t.id))s.vittorie[t.id]=p(d.vittorie,t.id);const st=Math.min(CATEGORIE.length,Math.max(num(d.stelle?.[t.id]),s.vittorie[t.id]?1:0));if(st)s.stelle[t.id]=st}
   // chi aveva già vinto l'ultimo stage di una versione precedente trova aperto quello nuovo
   for(const t of STAGE)if(t.richiede&&s.vittorie[t.richiede]&&!s.stage.includes(t.id))s.stage.push(t.id);
@@ -1484,6 +1484,7 @@ function unisci(a,b){ // a = questo dispositivo, b = copia dell'account
   const recente=b.ts>avvio.ts,n=recente?b:a,o=recente?a:b,r=valido(n);
   if(recente)r.esp+=Math.max(0,a.esp-avvio.esp);r.espL=Math.max(a.espL,b.espL);r.stile=a.stile;r.armaIn=a.armaIn;r.look={...b.look,...a.look};r.var={...b.var,...a.var};{const G={};for(const k of new Set([...Object.keys(a.gioc),...Object.keys(b.gioc)]))G[k]=Math.max(a.gioc[k]||0,(b.gioc[k]||0)+(recente?Math.max(0,(a.gioc[k]||0)-(avvio.gioc[k]||0)):0));r.gioc=G}r.mercato=a.mercato||b.mercato;if(recente)r.big+=Math.max(0,a.big-avvio.big);
   if(recente){if(JSON.stringify(a.rosa)!==JSON.stringify(avvio.rosa))r.rosa={...b.rosa,...a.rosa};r.monete+=Math.max(0,a.monete-avvio.monete);for(const k in a.negozio)if(a.negozio[k]>avvio.negozio[k])r.negozio[k]=Math.max(r.negozio[k],a.negozio[k])}
+  r.daRis=[...new Set([...a.daRis,...b.daRis])].filter(x=>![a,b].some(q=>q.obFatti.includes(x)&&!q.daRis.includes(x))); // riscosso su un dispositivo, riscosso ovunque
   for(const k of ['pers','stage','fig','evo','armi','soffiate','obFatti','pv','storia','album'])r[k]=[...new Set([...n[k],...o[k]])];
   for(const k of ['record','vittorie','conti','stelle','rapida','copie'])for(const j in o[k])r[k][j]=Math.max(r[k][j]||0,o[k][j]);
   r.sfida=a.sfida>b.sfida?a.sfida:b.sfida;r.opz=a.opz;r.sopr=a.sopr||b.sopr;if(recente&&(r.monete!==b.monete||r.fig.length!==b.fig.length))r.ts=Date.now();return r}
@@ -1533,7 +1534,8 @@ function apriPacchetti(c,n){if(!CAMPIONATI[c]||S.big<n)return null;S.big-=n;cons
 function biglietti(p,x,y){const n=Math.floor(p)+(Math.random()<p%1?1:0);if(!n)return;S.big+=n;R.big+=n;scritta(x,y-30,n>1?`+${n} BIGLIETTI`:'+1 BIGLIETTO','#8fe4ff');suona('tesoro')}
 const armaPartenza=P=>S.armaIn&&mioLiv()>=20&&armaDisponibile(S.armaIn)?S.armaIn:P.arma;
 function conta(k,v=1,massimo=false){const c=S.conti,p=c[k]||0,n=massimo?Math.max(p,Math.floor(v)):p+v;if(n===p)return;c[k]=n;
-  for(const o of OBIETTIVI)if(o.conto===k&&n>=o.n&&!S.obFatti.includes(o.id)){S.obFatti.push(o.id);S.monete+=o.premio;S.big+=BIGLIETTI.obiettivo;if(R)R.monete+=o.premio;traguardo(o)}salva()}
+  for(const o of OBIETTIVI)if(o.conto===k&&n>=o.n&&!S.obFatti.includes(o.id)){S.obFatti.push(o.id);S.daRis.push(o.id);traguardo(o)}salva()}
+function riscuotiOb(id){const i=S.daRis.indexOf(id),o=OBIETTIVI.find(o=>o.id===id);if(i<0||!o)return 0;S.daRis.splice(i,1);S.monete+=o.premio;S.big+=BIGLIETTI.obiettivo;salva(true);return o.premio}
 const contaStelle=()=>{const v=Object.values(S.stelle);conta('categorie',v.reduce((a,b)=>a+b,0),true);conta('catMax',Math.max(0,...v),true)};
 function allineaObiettivi(){contaStelle();conta('persVinti',S.pv.length,true);conta('allenamento',Object.values(S.negozio).reduce((a,b)=>a+b,0),true);conta('evo',S.evo.length,true);conta('figurine',S.fig.length,true);conta('stageVinti',STAGE.filter(s=>S.vittorie[s.id]).length,true);conta('vittorie',Object.values(S.vittorie).reduce((a,b)=>a+b,0),true);conta('tempo',Math.max(0,...Object.values(S.record)),true)}
 
@@ -1625,6 +1627,8 @@ const ot=()=>R.rapida?R.t*RAPIDA.ritmo:R.t;
 function turno(){let i=0;while(i<ARRIVI.length-1&&ot()>=ARRIVI[i+1])i++;return i}
 function tifoseria(posto){if(!R.citta){const g=casuale((R.rete&&rete?rete.run:Math.random()*1e9|0)^0x5bd1e995),o=CITTA.map((_,i)=>i);for(let i=o.length-1;i>0;i--){const j=g()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]]}R.citta=o.slice(0,ARRIVI.length)}
   let i=turno();if(posto!==undefined&&i%2!==posto)i=Math.max(0,i-1);return R.citta[i]}
+// la stessa città può avere due tifoserie: la seconda che arriva sono gli "altri"
+function arrivano(){const c=tifoseria(),g=CITTA[c].gente,i=R.citta.indexOf(c);return'Arrivano '+(R.citta.slice(0,Math.max(0,i)).some(k=>CITTA[k].gente===g)?'altri':'gli')+' ultras '+g+'!'}
 function creaNemico(tipo,x,y,boss){const n=(boss?BOSS:NEMICI)[tipo],m=ot()/60,mm=Math.min(m,11),cre=boss?1:1+mm*.42+mm*mm*.17+Math.pow(Math.max(0,mm-4),2)*.42;
   const F0=Math.min(R.forza,1.6),F=F0+(R.forza-F0)*Math.min(1,.04+ot()/330),hp=n.vita*R.D.vita*(R.rapida&&!boss?RAPIDA.vita:1)*cre*F*(1+(R.nGioc-1)*(boss?.6:.3)),v=boss?0:Math.random()*SP.n[tipo].length|0;
   const e={id:idNem++,tipo,n,boss:boss||0,x,y,hp,mx:hp,vel:n.vel*(boss?Math.sqrt(R.velN):(rnd(.88,1.14)+m*.02)*R.velN),danno:n.danno*R.D.danno*(R.rapida?RAPIDA.danno:1)*(1+(F-1)/2)*(boss?1:1+m*.07),r:n.r,massa:boss?14:n.massa,kx:0,ky:0,fl:0,an:rnd(9),lento:0,stord:0,verso:1,tg:0,cd:rnd(1.5,n.ogni||3),lat:0,morto:false,sp:boss?SP.b[tipo]:SP.n[tipo][v],fase:'segue',ft:0,mi:0};
@@ -1639,7 +1643,7 @@ function fuoriVista(marg=22){const T=R.T,B=T.bordi,W=inquadrature(),c=W.length>1
 // la folla cresce senza scalini: pochi all'inizio, il numero del primo minuto si raggiunge alla fine del primo minuto, poi si sale fino a metà di ognuno
 function follaOra(T){const n=T.ondate.map(o=>o.n),t=ot(),K=[[0,n[0]*.25],[60,n[0]],[120,(n[1]+n[2])/2]];for(let i=2;i<n.length;i++)K.push([i*60+30,n[i]]);
   for(let i=1;i<K.length;i++)if(t<K[i][0]){const [a,x]=K[i-1],[b,y]=K[i];return x+(y-x)*(t-a)/(b-a)}return n[n.length-1]}
-function ondata(dt){eventiCasuali(dt);const tu=turno();if(ot()>=ARRIVI[0]&&R.piazza!==tu){R.piazza=tu;if(R.rapida?tu<4:tu!==3&&tu!==5){const C=CITTA[tifoseria()];avvisa('Tifosi da '+C.nome,C.testo)}}const T=R.T,mi=Math.min(ot()/60|0,T.ondate.length-1),O=T.ondate[mi],obiettivo=Math.min(R.max,follaOra(T)*R.D.folla*R.folla*(1+(R.nGioc-1)*.45)),orda=R.rapida?Math.min(R.max,RAPIDA.folla[0]+(RAPIDA.folla[1]-RAPIDA.folla[0])*Math.min(1,R.t/120)):0;
+function ondata(dt){eventiCasuali(dt);const tu=turno();if(ot()>=ARRIVI[0]&&R.piazza!==tu){R.piazza=tu;if(R.rapida?tu<4:tu!==3&&tu!==5){avvisa(arrivano(),CITTA[tifoseria()].testo)}}const T=R.T,mi=Math.min(ot()/60|0,T.ondate.length-1),O=T.ondate[mi],obiettivo=Math.min(R.max,follaOra(T)*R.D.folla*R.folla*(1+(R.nGioc-1)*.45)),orda=R.rapida?Math.min(R.max,RAPIDA.folla[0]+(RAPIDA.folla[1]-RAPIDA.folla[0])*Math.min(1,R.t/120)):0;
   R.spawn-=dt;if(R.spawn<=0){const calma=orda?1:Math.min(1,ot()/75);R.spawn=1.3-.8*calma;
     let ob=Math.max(orda,obiettivo),vuoti=ob-R.nem.length,k=vuoti>0?Math.min(vuoti,(orda?2:.6+1.4*calma)+ob*(orda?RAPIDA.ondata:.065)):(R.nem.length<ob*1.3&&Math.random()<.35?1:0);
     while(k>0){const tipo=pesata(O.mix);let [x,y]=fuoriVista();if(R.mosso&&(x-R.x)*R.fx+(y-R.y)*R.fy<0&&Math.random()<.5)[x,y]=fuoriVista();const g=tipo==='ultras'?Math.min(Math.ceil(k),Math.round(1+(2+rnd(4))*calma)):tipo==='ala'?2:1;for(let i=0;i<g;i++)creaNemico(tipo,x+rnd(-16,16),y+rnd(-16,16));k-=g}}
@@ -1650,7 +1654,7 @@ function ondata(dt){eventiCasuali(dt);const tu=turno();if(ot()>=ARRIVI[0]&&R.pia
   if(T.pericolo){R.pericolo-=dt;if(R.pericolo<=0){const v=R.vivi&&R.vivi.length?R.vivi:[R],n=1+(ot()>300)+(ot()>480);R.pericolo=T.pericolo.ogni*rnd(.8,1.2);for(let i=0;i<n;i++){const o=scegli(v),a=rnd(TAU),d=i?rnd(40,110):rnd(0,26);zona(o.x+Math.cos(a)*d,o.y+Math.sin(a)*d,T.pericolo.r,1.35,0,T.pericolo.d*R.D.danno*(1+(R.C.f-1)/2),'caduta')}}}
   if(!R.finale&&ot()>=R.cal.finale){R.finale=true;for(const e of R.nem)if(!e.boss&&Math.random()<.5)e.hp=0,e.morto=true;arrivaBoss(T.finale,2,R.rapida?RAPIDA.boss:1)}
   if(R.rapida&&R.t>=RAPIDA.durata&&!R.fine){vinci();return}
-  const ev=R.cal.invasioni[R.evento];if(ev&&ot()>=ev){R.evento++;avvisa('Invasione da '+CITTA[tifoseria()].nome+'!',R.rete?'Vi circondano: aprite un varco':'Ti circondano: apri un varco');const cc=R.vivi&&R.vivi.length?scegli(R.vivi):R;const n=Math.round((26+R.evento*6)*R.D.folla),d=Math.min(150,Math.max(V.w,V.h)*.42);
+  const ev=R.cal.invasioni[R.evento];if(ev&&ot()>=ev){R.evento++;avvisa(arrivano(),R.rete?'Vi circondano: aprite un varco':'Ti circondano: apri un varco');const cc=R.vivi&&R.vivi.length?scegli(R.vivi):R;const n=Math.round((26+R.evento*6)*R.D.folla),d=Math.min(150,Math.max(V.w,V.h)*.42);
     for(let i=0;i<n;i++){const a=i/n*TAU,x=cc.x+Math.cos(a)*d,y=cc.y+Math.sin(a)*d,B=T.bordi;if(x>B.s&&x<T.w-B.d&&y>B.a&&y<T.h-B.b){const e=creaNemico('ultras',x,y);e.vel*=.75}}suona('boss')}
 }
 function avvisa(t,s){annuncio(t,s);if(R.rete)R.avv=[(R.avv?R.avv[0]:0)+1,t,s]} // l'annuncio arriva anche ai compagni
@@ -1696,11 +1700,12 @@ const SPETTACOLO={
   spray:L=>effe({k:'cristalli',R:L.R*R.s.area,T:.7}),
 };
 function bottoEvo(){const id=R.festa;R.festa=null;if(!id)return;suona('boato');lampo('#ffd23f',.4);R.scossa=.7;for(const r of [70,130,200])R.part.push({anello:1,x:R.x,y:R.y,r:8,R:r,t:.35+r/500,T:.35+r/500,c:r===130?'#ffffff':'#ffd23f'});effe({k:'raggi',n:18,c:'#ffd23f',R:300,w:.07,g:1,T:1.1});coriandoli(40);for(const e of nemiciVicini(R.x,R.y,999,999)){const d=Math.hypot(e.x-R.x,e.y-R.y)||1;if(!e.boss){e.kx+=(e.x-R.x)/d*260/e.massa;e.ky+=(e.y-R.y)/d*260/e.massa;e.stord=Math.max(e.stord,.9)}}}
-// esperienza: puntini piccoli e medi. I vicini si fondono, ma mai oltre un medio (PIENA); il totale non cambia
-const PIENA=11, livGemma=v=>v<3?0:1;
+// esperienza: i puntini restano a terra. Solo quando sono troppi (da TROPPI finché non scendono a BASTA) i vicini si fondono, mai oltre un medio (PIENA)
+const PIENA=11, TROPPI=200, BASTA=150, livGemma=v=>v<3?0:1;
 function fondi(dt){R.tFus=(R.tFus||0)-dt;const L=R.ogg;
-  if(R.tFus<=0){R.tFus=.16;const M=new Map();for(const o of L){if(o.k!=='xp'||o.tira||o.fus||o.t<.45)continue;const cx=o.x/46|0,cy=o.y/46|0;let b=null,bd=46*46;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const c=M.get((cy+j)*4096+cx+i);if(c)for(const p of c){if(p.fus||p.v+(p.ar||0)+o.v+(o.ar||0)>PIENA)continue;const d=(p.x-o.x)**2+(p.y-o.y)**2;if(d<bd){bd=d;b=p}}}
-      if(b){o.fus=b;b.ar=(b.ar||0)+o.v}if(!o.fus){const k=cy*4096+cx,c=M.get(k);if(c)c.push(o);else M.set(k,[o])}}}
+  if(R.nGem>TROPPI)R.affolla=true;else if(R.nGem<=BASTA)R.affolla=false;
+  if(R.tFus<=0&&R.affolla){R.tFus=.16;let quote=4+Math.max(0,R.nGem-TROPPI>>3);const M=new Map();for(const o of L){if(o.k!=='xp'||o.tira||o.fus||o.t<1.2)continue;const cx=o.x/46|0,cy=o.y/46|0;let b=null,bd=46*46;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const c=M.get((cy+j)*4096+cx+i);if(c)for(const p of c){if(p.fus||p.v+(p.ar||0)+o.v+(o.ar||0)>PIENA)continue;const d=(p.x-o.x)**2+(p.y-o.y)**2;if(d<bd){bd=d;b=p}}}
+      if(b&&quote-->0){o.fus=b;b.ar=(b.ar||0)+o.v}if(!o.fus){const k=cy*4096+cx,c=M.get(k);if(c)c.push(o);else M.set(k,[o])}}}
   for(let i=L.length-1;i>=0;i--){const o=L[i];if(o.pop>0)o.pop=Math.max(0,o.pop-dt);const b=o.fus;if(!b)continue;if(o.tira||b.tira||b.via){b.ar=Math.max(0,(b.ar||0)-o.v);o.fus=null;continue}const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy),v=170*dt;if(d<=v+3){b.v+=o.v;b.ar=Math.max(0,(b.ar||0)-o.v);b.pop=.14;o.via=true;L[i]=L[L.length-1];L.pop()}else{o.x+=dx/d*v;o.y+=dy/d*v}}}
 function gemma(x,y,v){if(R.nGem>260){for(const o of R.ogg)if(o.k==='xp'&&!o.tira){o.v+=v;return}}R.ogg.push({k:'xp',x:x+rnd(-3,3),y:y+rnd(-3,3),v,t:0})}
 function moneta(x,y,v){R.ogg.push({k:'moneta',x,y,v,t:rnd(3)})}
@@ -2583,7 +2588,7 @@ function mostra(id){for(const s of SCHERMI)$(s).classList.toggle('on',s===id);$(
 const spanMonete=()=>`${img('monete')}${S.monete}`;
 const soldi=()=>`<span class="soldi">${spanMonete()}</span>`;
 const testa_=(t,ind='vai:menu')=>`<div class="testa"><button class="btn" data-act="${ind}" aria-label="Indietro">←</button><h2>${t}</h2>${soldi()}</div>`;
-function aggiorna(){$('mmer').innerHTML=`${img('biglietto')}Calciomercato<b>${S.big}</b>`;{const [l,e,c]=livDa(S.esp);$('mcarr').innerHTML=`<span>Liv. ${l}</span><i><i style="width:${l>=LIV_MAX?100:e/c*100}%"></i></i>`}document.querySelectorAll('[data-soldi]').forEach(e=>e.innerHTML=spanMonete());if(!R)({scelta:uiScelta,negozio:uiNegozio,obiettivi:uiObiettivi,stanza:uiStanza,collezione:uiCollezione,carriera:uiCarriera,mercato:uiMercato,impostazioni:uiImpostazioni}[schermo]||(()=>{}))()}
+function aggiorna(){{const e=$('nObie');e.textContent=S.daRis.length||'';e.hidden=!S.daRis.length}$('mmer').innerHTML=`${img('biglietto')}Calciomercato<b>${S.big}</b>`;{const [l,e,c]=livDa(S.esp);$('mcarr').innerHTML=`<span>Liv. ${l}</span><i><i style="width:${l>=LIV_MAX?100:e/c*100}%"></i></i>`}document.querySelectorAll('[data-soldi]').forEach(e=>e.innerHTML=spanMonete());if(!R)({scelta:uiScelta,negozio:uiNegozio,obiettivi:uiObiettivi,stanza:uiStanza,collezione:uiCollezione,carriera:uiCarriera,mercato:uiMercato,impostazioni:uiImpostazioni}[schermo]||(()=>{}))()}
 
 function uiScelta(){[uiPersonaggi,uiStage][passoScelta]($('sceltaIn'))}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'); // i nomi li scrive il giocatore
@@ -2658,8 +2663,8 @@ function uiCarriera(){const l=mioLiv(),P=PERSONAGGI.find(p=>p.id===S.ultimo.pers
   <h3 class="sez">Ogni dieci livelli</h3><div class="lista">${Object.keys(TRAGUARDI).map(k=>`<div class="pan voce ${l>=k?'fatto':''}" style="grid-template-columns:1fr auto"><div><b>${TRAGUARDI[k][0]}</b><p>${TRAGUARDI[k][1]}</p></div><b>${l>=k?'Tuo':'Liv. '+k}</b></div>`).join('')}</div>
   ${Object.keys(STILI).map(k=>`<h3 class="sez">${STILI[k].t}</h3><div class="pan nota chips"><button data-act="stile:${k}:" aria-pressed="${!stile(k)}">Nessuno</button>${Object.entries(STILI[k].v).map(([i,v])=>`<button data-act="stile:${k}:${i}" ${v[0]<=l?'':'disabled'} aria-pressed="${!!stile(k)&&S.stile[k]===i}">${v[2]?`<i class="tinta" style="background:${Array.isArray(v[2])?`linear-gradient(90deg,${v[2].join()})`:v[2]}"></i>`:''}${v[1]}${v[0]<=l?'':`<small>Liv. ${v[0]}</small>`}</button>`).join('')}</div>`).join('')}
   ${pros.length?`<h3 class="sez">Prossimi premi</h3><div class="pan nota">${pros.map(i=>`Livello ${i}: ${premiDi(i).join(', ')}`).join('<br>')}</div>`:''}`}
-function uiObiettivi(){const v=o=>Math.min(o.n,S.conti[o.conto]||0),f=S.obFatti.length,L=[...OBIETTIVI].sort((a,b)=>S.obFatti.includes(a.id)-S.obFatti.includes(b.id));
-  $('obiettiviIn').innerHTML=testa_('Obiettivi')+`<h3 class="sez">Raggiunti ${f} di ${OBIETTIVI.length}</h3><div class="lista l2">${L.map(o=>{const ok=S.obFatti.includes(o.id);return`<div class="pan voce ${ok?'fatto':''}">${img('coppa')}<div><b>${o.nome}</b><p>${o.testo}</p>${ok?'':`<div class="avanza"><i style="width:${v(o)/o.n*100}%"></i></div>`}</div><span class="riga">${ok?'Fatto':`${img('monete')}<b>${o.premio}</b>`}</span></div>`}).join('')}</div>`}
+function uiObiettivi(){const v=o=>Math.min(o.n,S.conti[o.conto]||0),f=S.obFatti.length,D=S.daRis,ord=o=>D.includes(o.id)?0:S.obFatti.includes(o.id)?2:1,L=[...OBIETTIVI].sort((a,b)=>ord(a)-ord(b)),pr=o=>`${img('monete')}<b>${o.premio}</b>`;
+  $('obiettiviIn').innerHTML=testa_('Obiettivi')+`<h3 class="sez">Raggiunti ${f} di ${OBIETTIVI.length}</h3>${D.length>2?`<button class="btn g" data-act="riscuotiTutti">Riscuoti tutti: ${D.length}</button>`:''}<div class="lista l2">${L.map(o=>{const k=ord(o);return`<div class="pan voce ${k===2?'fatto':k?'':'pronto'}">${img('coppa')}<div><b>${o.nome}</b><p>${o.testo}</p>${k===1?`<div class="avanza"><i style="width:${v(o)/o.n*100}%"></i></div>`:''}</div>${k?`<span class="riga">${k===2?'Riscosso':pr(o)}</span>`:`<button class="btn g" data-act="riscuotiOb:${o.id}" aria-label="Riscuoti ${o.premio} monete, ${o.nome}">${pr(o)}<small>Riscuoti</small></button>`}</div>`}).join('')}</div>`}
 function uiImpostazioni(){const v=(k,n,t)=>`<div class="pan voce" style="grid-template-columns:1fr auto"><div><b>${n}</b><p>${t}</p></div><button class="btn ${S.opz[k]?'g':''}" data-act="opz:${k}" aria-pressed="${S.opz[k]}">${S.opz[k]?'Sì':'No'}</button></div>`;
   $('impostazioniIn').innerHTML=testa_('Impostazioni')+`<div class="lista">${v('suoni','Audio','Effetti di gioco')+v('musica','Musica','Tamburi dalla curva')+v('vibra','Vibrazione',navigator.vibrate?'Quando subisci un colpo':'Non disponibile su questo dispositivo')}</div>
   <div class="pan nota">${nuvola?'I progressi sono salvati nel tuo account: li ritrovi anche su un altro dispositivo.':salvaOk?'I progressi sono salvati su questo dispositivo.':'Il salvataggio non è disponibile qui: puoi giocare, ma i progressi durano finché la pagina resta aperta.'}</div>
@@ -2710,7 +2715,7 @@ function hud(tutto){if(!R)return;if(tutto)hudPrec={};
   if(R.t>5&&$('aiuto').style.opacity!=='0')$('aiuto').style.opacity=0;R.hudAlto=118}
 let trT=0;let segreto=null; // durante l'apertura gli obiettivi aspettano: non devono rovinare la sorpresa
 function svelaTraguardi(){const L=segreto;segreto=null;if(L)L.forEach((o,i)=>setTimeout(()=>traguardo(o),300+i*2200))}
-function traguardo(o){if(segreto){segreto.push(o);return}const e=$('traguardo');e.classList.toggle('giu',schermo==='mercato'||schermo==='apertura');e.innerHTML=`${img('coppa')}<span><b>${o.nome}</b><br>Obiettivo raggiunto: +${o.premio}</span>`;e.classList.add('on');clearTimeout(trT);trT=setTimeout(()=>e.classList.remove('on'),3800);suona('tesoro')}
+function traguardo(o){if(segreto){segreto.push(o);return}const e=$('traguardo');e.classList.toggle('giu',schermo==='mercato'||schermo==='apertura');e.innerHTML=`${img('coppa')}<span><b>${o.nome}</b><br>Obiettivo raggiunto! Riscuotilo nel menu</span>`;e.classList.add('on');clearTimeout(trT);trT=setTimeout(()=>e.classList.remove('on'),3800);suona('tesoro')}
 function annuncio(t,s=''){const e=$('avviso');e.textContent=t;if(s){const m=document.createElement('small');m.textContent=s;e.append(m)}e.style.opacity=1;clearTimeout(annT);annT=setTimeout(()=>e.style.opacity=0,2600)}
 function esci(dove){if(R&&R.rete)lasciaStanza();if(R&&!R.fine)registra();R=null;mostra(dove);aggiorna()}
 
@@ -2743,6 +2748,8 @@ const AZIONI={
   vedi(id){sel.pers=id;AZIONI.vai('personaggi')},
   variante(id,i){if(livG(id)<5||!(+i>=0&&+i<3))return;if(+i)S.var[id]=+i;else delete S.var[id];salva(true);suona('carta');const y=$('scelta').scrollTop;aggiorna();$('scelta').scrollTop=y},
   vaiMaestria(){const id=R?R.P.id:sel.pers;esci('menu');AZIONI.vedi(id);const e=document.querySelector('.mst');if(e)$('scelta').scrollTop=e.offsetTop-150},
+  riscuotiOb(id){if(!riscuotiOb(id))return;suona('moneta');vibra(25);const y=$('obiettivi').scrollTop;aggiorna();$('obiettivi').scrollTop=y},
+  riscuotiTutti(){if(!S.daRis.length)return;for(const id of [...S.daRis])riscuotiOb(id);suona('tesoro');vibra([30,30,60]);aggiorna()},
   look(id,k,v){const p=PERSONAGGI.find(p=>p.id===id);if(!p||!p.camp)return;S.look[id]={...lookDi(id),[k]:+v};salva(true);vesti(p,S.rosa[id]);const y=$('scelta').scrollTop;aggiorna();$('scelta').scrollTop=y},
   stile(k,i){const v=STILI[k];if(!v)return;if(!i)delete S.stile[k];else if(v.v[i]&&v.v[i][0]<=mioLiv())S.stile[k]=i;salva(true);suona('carta');const y=$('carriera').scrollTop;aggiorna();$('carriera').scrollTop=y},
   armaIn(){const L=['',...Object.keys(ARMI).filter(armaDisponibile)];S.armaIn=L[(L.indexOf(S.armaIn)+1)%L.length];salva(true);aggiorna()},
@@ -2753,7 +2760,7 @@ const AZIONI={
   esci(){esci('menu')},esciNegozio(){esci('negozio')},
 };
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b||b.disabled)return;audio();if(['livello','forziere','fine','apertura'].includes(schermo)&&performance.now()<bloccoTap)return;const [a,...p]=b.dataset.act.split(':');if(a!=='carta')suona('click');AZIONI[a](...p)});
-$('menuvoci').innerHTML=[['personaggi','maglia','Personaggi'],['negozio','borsa','Negozio'],['collezione','figurina','Collezione'],['obiettivi','coppa','Obiettivi']].map(([a,i,n])=>`<button class="btn" data-act="vai:${a}">${img(i)}${n}</button>`).join('');
+$('menuvoci').innerHTML=[['personaggi','maglia','Personaggi'],['negozio','borsa','Negozio'],['collezione','figurina','Collezione'],['obiettivi','coppa','Obiettivi']].map(([a,i,n])=>`<button class="btn" data-act="vai:${a}">${img(i)}${n}${a==='obiettivi'?'<b id="nObie" class="bollo" hidden></b>':''}</button>`).join('');aggiorna();
 
 /* ---------- comandi: dito, tastiera ---------- */
 const joy={id:null,x:0,y:0},TASTI={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]},giu=new Set();
