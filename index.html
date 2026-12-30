@@ -650,7 +650,7 @@ const PREMIO_SFIDA = i => 300 + 200*i; // cresce con lo stage estratto
 
 /* ---------- STAGE ----------
    forza: moltiplica vita dei nemici (e metà dell'aumento va sul danno).
-   ondate: una riga per minuto. n = nemici presenti, mix = pesi per tipo.
+   ondate: una riga per minuto. n = nemici presenti (il motore li raggiunge salendo piano, vedi follaOra), mix = pesi per tipo.
    figurine: tesori nascosti (x,y nella mappa). */
 const STAGE = [
   { id:'campetto', nuvole:1, nome:'Campetto di periferia', testo:'Erba spelacchiata, lamiere e tifo di quartiere',
@@ -1638,10 +1638,13 @@ function fuoriVista(marg=22){const T=R.T,B=T.bordi,W=inquadrature(),c=W.length>1
   for(let i=0;i<14;i++){let x,y;if(Math.random()<hw/(hw+hh)){x=c.cx+rnd(-hw,hw);y=c.cy+(Math.random()<.5?-hh:hh)}else{x=c.cx+(Math.random()<.5?-hw:hw);y=c.cy+rnd(-hh,hh)}
     if(x>B.s&&x<T.w-B.d&&y>B.a&&y<T.h-B.b&&(W.length<2||i>9||!W.some(o=>o!==c&&Math.abs(x-o.cx)<o.w/2+8&&Math.abs(y-o.cy)<o.h/2+8)))return[x,y]}
   return[clamp(c.cx+(c.cx<T.w/2?hw:-hw),B.s,T.w-B.d),clamp(c.cy+(c.cy<T.h/2?hh:-hh),B.a,T.h-B.b)]}
-function ondata(dt){eventiCasuali(dt);const tu=turno();if(ot()>=ARRIVI[0]&&R.piazza!==tu){R.piazza=tu;if(R.rapida?tu<4:tu!==3&&tu!==5){const C=CITTA[tifoseria()];avvisa('Tifosi da '+C.nome,C.testo)}}const T=R.T,mi=Math.min(ot()/60|0,T.ondate.length-1),O=T.ondate[mi],obiettivo=Math.min(R.max,O.n*R.D.folla*R.folla*(1+(R.nGioc-1)*.45)),orda=R.rapida?Math.min(R.max,RAPIDA.folla[0]+(RAPIDA.folla[1]-RAPIDA.folla[0])*Math.min(1,R.t/120)):0;
-  R.spawn-=dt;if(R.spawn<=0){R.spawn=.5;
-    let ob=Math.max(orda,obiettivo),vuoti=ob-R.nem.length,k=vuoti>0?Math.min(vuoti,2+ob*(orda?RAPIDA.ondata:.065)):(R.nem.length<ob*1.3&&Math.random()<.35?1:0);
-    while(k>0){const tipo=pesata(O.mix);let [x,y]=fuoriVista();if(R.mosso&&(x-R.x)*R.fx+(y-R.y)*R.fy<0&&Math.random()<.5)[x,y]=fuoriVista();const g=tipo==='ultras'?Math.min(Math.ceil(k),3+rnd(4)|0):tipo==='ala'?2:1;for(let i=0;i<g;i++)creaNemico(tipo,x+rnd(-16,16),y+rnd(-16,16));k-=g}}
+// la folla cresce senza scalini: pochi all'inizio, il numero del primo minuto si raggiunge alla fine del primo minuto, poi si sale fino a metà di ognuno
+function follaOra(T){const n=T.ondate.map(o=>o.n),t=ot(),K=[[0,n[0]*.25],[60,n[0]],[120,(n[1]+n[2])/2]];for(let i=2;i<n.length;i++)K.push([i*60+30,n[i]]);
+  for(let i=1;i<K.length;i++)if(t<K[i][0]){const [a,x]=K[i-1],[b,y]=K[i];return x+(y-x)*(t-a)/(b-a)}return n[n.length-1]}
+function ondata(dt){eventiCasuali(dt);const tu=turno();if(ot()>=ARRIVI[0]&&R.piazza!==tu){R.piazza=tu;if(R.rapida?tu<4:tu!==3&&tu!==5){const C=CITTA[tifoseria()];avvisa('Tifosi da '+C.nome,C.testo)}}const T=R.T,mi=Math.min(ot()/60|0,T.ondate.length-1),O=T.ondate[mi],obiettivo=Math.min(R.max,follaOra(T)*R.D.folla*R.folla*(1+(R.nGioc-1)*.45)),orda=R.rapida?Math.min(R.max,RAPIDA.folla[0]+(RAPIDA.folla[1]-RAPIDA.folla[0])*Math.min(1,R.t/120)):0;
+  R.spawn-=dt;if(R.spawn<=0){const calma=orda?1:Math.min(1,ot()/75);R.spawn=1.3-.8*calma;
+    let ob=Math.max(orda,obiettivo),vuoti=ob-R.nem.length,k=vuoti>0?Math.min(vuoti,(orda?2:.6+1.4*calma)+ob*(orda?RAPIDA.ondata:.065)):(R.nem.length<ob*1.3&&Math.random()<.35?1:0);
+    while(k>0){const tipo=pesata(O.mix);let [x,y]=fuoriVista();if(R.mosso&&(x-R.x)*R.fx+(y-R.y)*R.fy<0&&Math.random()<.5)[x,y]=fuoriVista();const g=tipo==='ultras'?Math.min(Math.ceil(k),Math.round(1+(2+rnd(4))*calma)):tipo==='ala'?2:1;for(let i=0;i<g;i++)creaNemico(tipo,x+rnd(-16,16),y+rnd(-16,16));k-=g}}
   if(R.mod==='boss'){if(R.mini<5&&ot()>=100*(R.mini+1)){const m=MINI[Math.min(3,R.mini++)];arrivaBoss(T.miniboss[m[1]],1,m[2])}}
   else if(R.mini<R.cal.mini.length&&ot()>=R.cal.mini[R.mini][0]){const m=R.cal.mini[R.mini++];arrivaBoss(T.miniboss[m[1]],1,m[2])}
   // forziere garantito a chi ha una coppia pronta, tu o un compagno
