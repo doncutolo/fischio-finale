@@ -1137,9 +1137,7 @@ SP.cane=serie(CREATURE.cane);SP.portiere=omino({pelle:'#f0b48a',capelli:'#5a3420
 const ombra=(w,h)=>dis(w,h,r=>{for(let y=0;y<h;y++){const q=Math.sqrt(1-((y+.5)/h*2-1)**2)*w/2;r(w/2-q,y,Math.round(q*2),1,'rgba(20,16,40,.32)')}});
 SP.ombra=ombra(17,6);SP.ombraG=ombra(22,8);SP.ombraB=ombra(42,13);
 // gemme di esperienza: cinque tagli, sempre più grandi
-const COL_GEMMA=['#4fd2ff','#7dff6a','#ffd23f','#ff6ac8','#b98cff'],POLVERE={campetto:'#b9cf86',stadio:'#8fd6a0',spiaggia:'#fff0c0',montagna:'#ffffff',porto:'#a8acba',luna:'#e4e7f0'};
-SP.gemma=[[4,5],[5,6],[6,8],[8,10],[10,13]].map(([a,h],l)=>{const W=a*2+5,H=h*2+5,X=a+2,Y=h+2,m=[['#c8f4ff','#4fd2ff','#1f8fd0','#125a94'],['#e2ffd0','#7dff6a','#2fae3f','#1a6e2c'],['#fff7c8','#ffd23f','#e08a12','#94500c'],['#ffe0f4','#ff6ac8','#c42a8a','#7a1458'],['#f2e8ff','#b98cff','#7a3fe0','#47208f']][l];return dis(W,H,r=>{for(let y=-h;y<=h;y++){const w=Math.round((1-Math.abs(y)/(h+1))*(a+.6));for(let x=-w;x<=w;x++)r(X+x,Y+y,1,1,y<0?(x<0?(x+y>-a*.8?m[0]:m[1]):m[1]):(x<0?m[2]:m[3]))}r(X-(a>>1),Y-(h>>1),Math.max(1,a>>2),Math.max(1,h>>2),'#ffffff')},null)}).map(c=>{contorno(c,INK);return c});
-SP.glow=COL_GEMMA.map(c=>{const s=48,t=tela(s,s),g=t.getContext('2d'),q=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);q.addColorStop(0,c+'cc');q.addColorStop(.4,c+'44');q.addColorStop(1,c+'00');g.fillStyle=q;g.fillRect(0,0,s,s);return t});
+const POLVERE={campetto:'#b9cf86',stadio:'#8fd6a0',spiaggia:'#fff0c0',montagna:'#ffffff',porto:'#a8acba',luna:'#e4e7f0'};
 SP.palla=[0,1,2,3].map(i=>dis(15,15,(r,g)=>{g.translate(7.5,7.5);g.rotate(i*Math.PI/2);g.translate(-7.5,-7.5);pallaDis(r,7,7,5);r(4,3,2,2,INK)},INK));
 SP.fiammella=[0,1].map(i=>dis(14,18,r=>{const s=i?1:-1;r(3,9,8,7,'#e5352f');r(4,6,6,4,'#e5352f');r(6+s,2,3,5,'#e5352f');r(4,10,6,6,'#ff8a1a');r(6,6,3,5,'#ff8a1a');r(5,12,4,4,'#ffd23f');r(6,13,2,3,'#fff7c0')}));
 SP.fuoco=[0,1].map(i=>dis(24,24,r=>{r.disco(12,12,9,'#e5352f');r.disco(12,12,7,'#ff7a1a');for(let a=0;a<6;a++){const q=a*TAU/6+i*.5;r.disco(Math.round(12+Math.cos(q)*8),Math.round(12+Math.sin(q)*8),2,a%2?'#ffd23f':'#ff7a1a')}pallaDis(r,12,12,5,'#ffd23f')}));
@@ -1698,12 +1696,12 @@ const SPETTACOLO={
   spray:L=>effe({k:'cristalli',R:L.R*R.s.area,T:.7}),
 };
 function bottoEvo(){const id=R.festa;R.festa=null;if(!id)return;suona('boato');lampo('#ffd23f',.4);R.scossa=.7;for(const r of [70,130,200])R.part.push({anello:1,x:R.x,y:R.y,r:8,R:r,t:.35+r/500,T:.35+r/500,c:r===130?'#ffffff':'#ffd23f'});effe({k:'raggi',n:18,c:'#ffd23f',R:300,w:.07,g:1,T:1.1});coriandoli(40);for(const e of nemiciVicini(R.x,R.y,999,999)){const d=Math.hypot(e.x-R.x,e.y-R.y)||1;if(!e.boss){e.kx+=(e.x-R.x)/d*260/e.massa;e.ky+=(e.y-R.y)/d*260/e.massa;e.stord=Math.max(e.stord,.9)}}}
-// esperienza: le gemme vicine si cercano e si fondono in una più grande, il totale non cambia
-const livGemma=v=>v<4?0:v<12?1:v<35?2:v<100?3:4;
+// esperienza: puntini piccoli e medi. I vicini si fondono, ma mai oltre un medio (PIENA); il totale non cambia
+const PIENA=11, livGemma=v=>v<3?0:1;
 function fondi(dt){R.tFus=(R.tFus||0)-dt;const L=R.ogg;
-  if(R.tFus<=0){R.tFus=.16;const M=new Map();for(const o of L){if(o.k!=='xp'||o.tira||o.fus||o.t<.45)continue;const cx=o.x/46|0,cy=o.y/46|0;let b=null,bd=46*46;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const c=M.get((cy+j)*4096+cx+i);if(c)for(const p of c){if(p.fus)continue;const d=(p.x-o.x)**2+(p.y-o.y)**2;if(d<bd){bd=d;b=p}}}
-      if(b){if(b.v>=o.v)o.fus=b;else{b.fus=o;for(const p of L)if(p.fus===b)p.fus=o}}if(!o.fus){const k=cy*4096+cx,c=M.get(k);if(c)c.push(o);else M.set(k,[o])}}}
-  for(let i=L.length-1;i>=0;i--){const o=L[i];if(o.pop>0)o.pop=Math.max(0,o.pop-dt);const b=o.fus;if(!b)continue;if(o.tira||b.tira||b.via){o.fus=null;continue}const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy),v=170*dt;if(d<=v+3){const pr=livGemma(b.v);b.v+=o.v;b.pop=livGemma(b.v)>pr?.32:.16;if(livGemma(b.v)>pr&&Math.abs(b.x-R.cx)<V.w/2&&Math.abs(b.y-R.cy)<V.h/2)for(let k=0;k<5;k++)particella(b.x,b.y,COL_GEMMA[livGemma(b.v)],55);o.via=true;L[i]=L[L.length-1];L.pop()}else{o.x+=dx/d*v;o.y+=dy/d*v}}}
+  if(R.tFus<=0){R.tFus=.16;const M=new Map();for(const o of L){if(o.k!=='xp'||o.tira||o.fus||o.t<.45)continue;const cx=o.x/46|0,cy=o.y/46|0;let b=null,bd=46*46;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const c=M.get((cy+j)*4096+cx+i);if(c)for(const p of c){if(p.fus||p.v+(p.ar||0)+o.v+(o.ar||0)>PIENA)continue;const d=(p.x-o.x)**2+(p.y-o.y)**2;if(d<bd){bd=d;b=p}}}
+      if(b){o.fus=b;b.ar=(b.ar||0)+o.v}if(!o.fus){const k=cy*4096+cx,c=M.get(k);if(c)c.push(o);else M.set(k,[o])}}}
+  for(let i=L.length-1;i>=0;i--){const o=L[i];if(o.pop>0)o.pop=Math.max(0,o.pop-dt);const b=o.fus;if(!b)continue;if(o.tira||b.tira||b.via){b.ar=Math.max(0,(b.ar||0)-o.v);o.fus=null;continue}const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy),v=170*dt;if(d<=v+3){b.v+=o.v;b.ar=Math.max(0,(b.ar||0)-o.v);b.pop=.14;o.via=true;L[i]=L[L.length-1];L.pop()}else{o.x+=dx/d*v;o.y+=dy/d*v}}}
 function gemma(x,y,v){if(R.nGem>260){for(const o of R.ogg)if(o.k==='xp'&&!o.tira){o.v+=v;return}}R.ogg.push({k:'xp',x:x+rnd(-3,3),y:y+rnd(-3,3),v,t:0})}
 function moneta(x,y,v){R.ogg.push({k:'moneta',x,y,v,t:rnd(3)})}
 function incassa(v){const q=v*R.s.monete+R.resto,i=Math.floor(q);R.resto=q-i;R.monete+=i;S.monete+=i;if(i)conta('guadagno',i);salva()}
@@ -1925,7 +1923,7 @@ function muoviTiri(dt){const L=R.tiri;for(let i=L.length-1;i>=0;i--){const o=L[i
 /* ---------- oggetti a terra ---------- */
 function raccogli(dt){fondi(dt);const L=R.ogg,rg=R.s.raggio;let ng=0;for(let i=L.length-1;i>=0;i--){const o=L[i];o.t+=dt;if(o.k==='xp')ng++;const dx=R.x-o.x,dy=R.y-6-o.y,d=Math.hypot(dx,dy)||1;
     if(o.k==='xp'||o.k==='moneta'||o.k==='arancia'){if(!o.tira&&d<rg)o.tira=60;if(o.tira){o.tira=Math.min(420,o.tira+dt*620);o.x+=dx/d*Math.min(d,o.tira*dt);o.y+=dy/d*Math.min(d,o.tira*dt)}}
-    if(d<(o.k==='forziere'||o.b?18:11)){let via=true;switch(o.k){case'xp':R.xp+=o.v*(pioggia()?2:1)*(R.rapida?RAPIDA.xp:1);o.via=true;catenaXp=R.t-tXp<.45&&R.t>=tXp?Math.min(16,catenaXp+1):0;tXp=R.t;{const l=livGemma(o.v);suona(l>2?'xpG':'xp');if(l>1){R.part.push({anello:1,x:R.x,y:R.y-6,r:5,R:16+l*7,t:.25,T:.25,c:COL_GEMMA[l]});for(let k=0;k<l*2;k++)particella(R.x,R.y-10,COL_GEMMA[l],80)}}break;case'moneta':incassa(o.v);suona('moneta');break;case'arancia':cura(25);suona('carta');break;
+    if(d<(o.k==='forziere'||o.b?18:11)){let via=true;switch(o.k){case'xp':R.xp+=o.v*(pioggia()?2:1)*(R.rapida?RAPIDA.xp:1);o.via=true;catenaXp=R.t-tXp<.45&&R.t>=tXp?Math.min(16,catenaXp+1):0;tXp=R.t;suona('xp');break;case'moneta':incassa(o.v);suona('moneta');break;case'arancia':cura(25);suona('carta');break;
         case'calamita':for(const q of L)if(q.k==='xp'||q.k==='moneta')q.tira=q.tira||120;suona('tesoro');break;case'forziere':if(R.forziere)via=false;else R.forziere=true;break;default:if(BONUS[o.k])prendiBonus(o.k)}
       if(via)L[i]=L[L.length-1],L.pop()}}
   R.nGem=ng;
@@ -2452,7 +2450,7 @@ function disegna(){
   // onde del fischietto
   for(const o of R.onde)if(o.att<=0){g.globalAlpha=clamp(1.3-o.r/o.R,.25,1);cerchioPix(g,R.x,R.y-4,o.r,.92,o.evo?'#ffd23f':'#ffffff',3);cerchioPix(g,R.x,R.y-4,o.r-6,.92,o.evo?'#fff':'#ffe88a',2);g.globalAlpha=1}
   // oggetti a terra
-  for(const o of R.ogg){if(!dentro(o.x,o.y,20))continue;let s,b=0;switch(o.k){case'xp':{const l=livGemma(o.v),pp=o.pop>0?1+o.pop*2.2:1;s=SP.gemma[l];const w=s.width*pp,h=s.height*pp,y=o.y-h/2-Math.abs(Math.sin(R.t*3+o.x))*1.5;if(l>1&&!leggero){g.globalCompositeOperation='lighter';g.globalAlpha=.55+.2*Math.sin(R.t*5+o.x);const G=SP.glow[l],a=G.width*(.8+l*.12);g.drawImage(G,q(o.x-a/2),q(o.y-a/2),a,a);g.globalAlpha=1;g.globalCompositeOperation='source-over'}if(o.tira){g.globalAlpha=.4;g.drawImage(s,q(o.x-w/2-(R.x-o.x)*.09),q(y-(R.y-o.y)*.09),w,h);g.globalAlpha=1}g.drawImage(s,q(o.x-w/2),q(y),w,h);continue}case'moneta':{const f=(R.t*7+o.t*3|0)%4;s=SP.moneta[f===3?1:f];break}
+  for(const o of R.ogg){if(!dentro(o.x,o.y,20))continue;let s,b=0;switch(o.k){case'xp':{s=SP.stella[livGemma(o.v)];const z=1+(o.pop||0)*2,w=s.width*z,h=s.height*z;g.drawImage(s,q(o.x-w/2),q(o.y-h/2-Math.abs(Math.sin(R.t*3+o.x))*1.5),w,h);continue}case'moneta':{const f=(R.t*7+o.t*3|0)%4;s=SP.moneta[f===3?1:f];break}
       case'arancia':s=SP.arancia;b=Math.sin(R.t*4)*1.5;break;case'calamita':s=SP.calamita;b=Math.sin(R.t*4)*1.5;break;case'forziere':s=SP.forziere;b=Math.abs(Math.sin(R.t*4))*3;g.drawImage(SP.ombraG,q(o.x-9),q(o.y+6));break;
       default:if(!BONUS[o.k])continue;s=IC[o.k];b=3+Math.sin(R.t*5)*2;g.globalAlpha=.35+.15*Math.sin(R.t*8);g.fillStyle=BONUS[o.k].c;ellisse(g,q(o.x),q(o.y),15,13);g.globalAlpha=1;cerchioPix(g,o.x,o.y,15,.87,'#fff',1);g.drawImage(s,q(o.x-10),q(o.y-10-b),20,20);continue}
     g.drawImage(s,q(o.x-s.width/2),q(o.y-s.height/2-b))}
