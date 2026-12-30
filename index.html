@@ -525,7 +525,8 @@ const SFIDE = {
 /* ---------- RECUPERO ----------
    La partita da tre minuti. Il calendario corre: ritmo = quanti secondi di partita normale passano in uno vero.
    mini, invasioni e finale sono secondi del calendario normale (diviso 3,33 = secondi veri). */
-const RAPIDA = { durata:180, ritmo:600/180, mini:[[125,0,.55],[275,1,.4]], invasioni:[367], finale:450, boss:.95, vita:1.7, danno:1.45, xp:.8, regalo:26 };
+const RAPIDA = { durata:180, ritmo:600/180, mini:[[125,0,.55],[275,1,.4]], invasioni:[367], finale:450, boss:.95, vita:1.8, danno:1.75, xp:.48, regalo:26,
+  folla:[70,190], ondata:.13, monete:.25 }; // folla: nemici in campo all'inizio e dopo due minuti
 const TATTICHE = ['Catenaccio','Tiki-taka','Contropiede','Palla lunga','Tridente','Pressing alto','Melina','Tutti in area','Difesa a tre'];
 // ogni mezzo minuto il quarto uomo alza la lavagna: cinque a partita, in ordine casuale
 const LAVAGNA = [
@@ -681,7 +682,7 @@ const OBIETTIVI = [
   { id:'coop4', nome:'Barelliere', testo:'Rialza 40 compagni', conto:'rialzi', n:40, premio:2500 },
   { id:'rap1', nome:'Tre minuti ancora', testo:'Arriva vivo alla fine di un Recupero', conto:'rapide', n:1, premio:300 },
   { id:'rap2', nome:'Zona Cesarini', testo:'Batti il boss in 10 Recuperi', conto:'rapideBoss', n:10, premio:2000 },
-  { id:'rap3', nome:'Capocannoniere', testo:'Fai 150.000 punti in un Recupero', conto:'puntiRapida', n:150000, premio:3000 },
+  { id:'rap3', nome:'Capocannoniere', testo:'Fai 350.000 punti in un Recupero', conto:'puntiRapida', n:350000, premio:3000 },
 ];
 
 /* =====================================================================
@@ -1319,7 +1320,7 @@ function statistiche(){const b=R.P.bonus,n=k=>S.negozio[k]||0,N=k=>NEGOZIO.find(
   const v0=R.s.vita;
   R.s={vel:68*(1+(b.vel||0))*(1+N('vel')),vita:Math.round(100*(1+(b.vita||0))*(1+N('vita'))),danno:(1+(b.danno||0))*(1+N('danno'))*(1+p('danno')),area:(1+(b.area||0))*(1+p('area')),
     ricarica:(1-p('ricarica'))*(1-N('ricarica'))/(1+(b.ritmo||0)),durata:1+p('durata'),difesa:(1-p('difesa'))*(1-N('difesa'))*(1-(b.difesa||0))*(R.armi.some(a=>a.evo&&ARMI[a.id].evo.difesa)?.85:1),cura:p('cura')+(b.cura||0),crit:b.crit||0,
-    raggio:30*(1+N('raggio')),fortuna:1+N('fortuna'),monete:(1+N('monete'))*R.D.monete*R.C.monete};
+    raggio:30*(1+N('raggio')),fortuna:1+N('fortuna'),monete:(R.rapida?RAPIDA.monete:1)*(1+N('monete'))*R.D.monete*R.C.monete};
   if(v0&&R.s.vita>v0)R.hp+=R.s.vita-v0}
 
 /* ---------- nemici ---------- */
@@ -1340,9 +1341,9 @@ function fuoriVista(marg=22){const T=R.T,B=T.bordi,W=inquadrature(),c=W.length>1
   for(let i=0;i<14;i++){let x,y;if(Math.random()<hw/(hw+hh)){x=c.cx+rnd(-hw,hw);y=c.cy+(Math.random()<.5?-hh:hh)}else{x=c.cx+(Math.random()<.5?-hw:hw);y=c.cy+rnd(-hh,hh)}
     if(x>B.s&&x<T.w-B.d&&y>B.a&&y<T.h-B.b&&(W.length<2||i>9||!W.some(o=>o!==c&&Math.abs(x-o.cx)<o.w/2+8&&Math.abs(y-o.cy)<o.h/2+8)))return[x,y]}
   return[clamp(c.cx+(c.cx<T.w/2?hw:-hw),B.s,T.w-B.d),clamp(c.cy+(c.cy<T.h/2?hh:-hh),B.a,T.h-B.b)]}
-function ondata(dt){eventiCasuali(dt);const tu=turno();if(ot()>=ARRIVI[0]&&R.piazza!==tu){R.piazza=tu;if(R.rapida?tu<4:tu!==3&&tu!==5){const C=CITTA[tifoseria()];avvisa('Tifosi da '+C.nome,C.testo)}}const T=R.T,mi=Math.min(ot()/60|0,T.ondate.length-1),O=T.ondate[mi],obiettivo=Math.min(R.max,O.n*R.D.folla*R.folla*(1+(R.nGioc-1)*.45));
+function ondata(dt){eventiCasuali(dt);const tu=turno();if(ot()>=ARRIVI[0]&&R.piazza!==tu){R.piazza=tu;if(R.rapida?tu<4:tu!==3&&tu!==5){const C=CITTA[tifoseria()];avvisa('Tifosi da '+C.nome,C.testo)}}const T=R.T,mi=Math.min(ot()/60|0,T.ondate.length-1),O=T.ondate[mi],obiettivo=Math.min(R.max,O.n*R.D.folla*R.folla*(1+(R.nGioc-1)*.45)),orda=R.rapida?Math.min(R.max,RAPIDA.folla[0]+(RAPIDA.folla[1]-RAPIDA.folla[0])*Math.min(1,R.t/120)):0;
   R.spawn-=dt;if(R.spawn<=0){R.spawn=.5;
-    let vuoti=obiettivo-R.nem.length,k=vuoti>0?Math.min(vuoti,2+obiettivo*.065):(R.nem.length<obiettivo*1.3&&Math.random()<.35?1:0);
+    let ob=Math.max(orda,obiettivo),vuoti=ob-R.nem.length,k=vuoti>0?Math.min(vuoti,2+ob*(orda?RAPIDA.ondata:.065)):(R.nem.length<ob*1.3&&Math.random()<.35?1:0);
     while(k>0){const tipo=pesata(O.mix);let [x,y]=fuoriVista();if(R.mosso&&(x-R.x)*R.fx+(y-R.y)*R.fy<0&&Math.random()<.5)[x,y]=fuoriVista();const g=tipo==='ultras'?Math.min(Math.ceil(k),3+rnd(4)|0):tipo==='ala'?2:1;for(let i=0;i<g;i++)creaNemico(tipo,x+rnd(-16,16),y+rnd(-16,16));k-=g}}
   if(R.mod==='boss'){if(R.mini<5&&ot()>=100*(R.mini+1)){const m=MINI[Math.min(3,R.mini++)];arrivaBoss(T.miniboss[m[1]],1,m[2])}}
   else if(R.mini<R.cal.mini.length&&ot()>=R.cal.mini[R.mini][0]){const m=R.cal.mini[R.mini++];arrivaBoss(T.miniboss[m[1]],1,m[2])}
