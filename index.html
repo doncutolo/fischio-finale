@@ -386,7 +386,7 @@ const POTENZIAMENTI = {
 };
 
 /* ---------- OGGETTI SPECIALI ----------
-   Li lascia ogni tanto un nemico battuto. t = secondi d'effetto (0 = subito), peso = quanto è frequente. */
+   Sono sparsi a caso sul campo, in punti diversi a ogni partita. t = secondi d'effetto (0 = subito), peso = quanto è frequente. */
 const BONUS = {
   bengala:{ nome:'Bengala', testo:'Per 7 secondi brucia chi ti sta attorno', t:7, peso:3, c:'#ff7a1a' },
   cronometro:{ nome:'Cronometro', testo:'Ferma i nemici per 5 secondi, i boss rallentano', t:5, peso:2, c:'#8fd6ff' },
@@ -476,7 +476,10 @@ const BOSS = {
 /* ---------- REGOLE ----------
    Una sola difficoltà: quella vera. Moltiplicano vita, danno e numero dei nemici. */
 // mini boss: secondo d'arrivo, quale dei due dello stage, quanto è più resistente del normale
-const MINI = [[180,0,1],[330,1,.7],[435,0,4],[525,1,1.3]];
+// (poco più tosti di un nemico robusto: il difficile è raggiungerli nella folla)
+const MINI = [[180,0,.7],[330,1,.45],[435,0,2.6],[525,1,.8]];
+// quando una coppia di armi è pronta e non c'è un forziere in giro, dopo questi secondi arriva un mini boss
+const ATTESA_FORZIERE = 7;
 const REGOLE = { vita:1.6, danno:1.45, folla:1.35, monete:1 };
 
 /* ---------- CATEGORIE ----------
@@ -609,7 +612,7 @@ const OBIETTIVI = [
   { id:'ess', nome:'Essenziale', testo:'Vinci con al massimo due armi', conto:'essenziale', n:1, premio:3000 },
   { id:'dan', nome:'Uragano', testo:'Fai 5 milioni di danni in una partita', conto:'dannoPartita', n:5000000, premio:2500 },
   { id:'bon1', nome:'Raccattapalle', testo:'Usa 25 oggetti speciali', conto:'oggetti', n:25, premio:300 },
-  { id:'bon2', nome:'Magazziniere', testo:'Usa 300 oggetti speciali', conto:'oggetti', n:300, premio:2500 },
+  { id:'bon2', nome:'Magazziniere', testo:'Usa 150 oggetti speciali', conto:'oggetti', n:150, premio:2500 },
   { id:'pet', nome:'Gran finale', testo:'Colpisci 60 nemici con un solo petardo', conto:'petardo', n:60, premio:1000 },
   { id:'all1', nome:'Preparazione', testo:'Compra 30 livelli di allenamento', conto:'allenamento', n:30, premio:800 },
   { id:'all2', nome:'Doppia seduta', testo:'Compra 75 livelli di allenamento', conto:'allenamento', n:75, premio:3000 },
@@ -1244,7 +1247,7 @@ function nuovaPartita(pers,stage,rete=null,cat=0,mod=''){
   const P=PERSONAGGI.find(p=>p.id===pers),T=STAGE.find(s=>s.id===stage),D=REGOLE,M=mappa(T);campoR=misuraCampo(T);
   const C=CATEGORIE[cat]||CATEGORIE[0];
   R={P,T,D,M,C,cat:CATEGORIE[cat]?cat:0,mod,forza:T.forza*C.f,velN:C.vel*(mod==='furia'?1.25:1),folla:C.folla*(mod==='ressa'?1.5:1),pericolo:rnd(50,65),stato:'gioco',t:0,x:T.w/2,y:T.h/2+20,fx:1,fy:0,verso:1,passo:0,mosso:false,
-    cam:0,eff:{},regalo:rnd(28,42),bEff:0,guarda:null,scelto:false,tGiu:0,
+    cam:0,eff:{},regalo:0,sorte:null,tF:0,bEff:0,guarda:null,scelto:false,tGiu:0,
     conto:{ko:0,rialzi:0,giu:0,presi:0},gett:Math.random().toString(36).slice(2,10).padEnd(4,'0'),clas:new Map(),sosta:false,sostaDa:'',
     armi:[],pot:[],liv:1,xp:0,serve:5,daScegliere:0,ko:0,monete:0,resto:0,inv:1,hp:1,
     nem:[],tiri:[],ostili:[],zone:[],onde:[],scivoli:[],nubi:[],getti:[],bombe:[],buff:null,carica:.3,battuti:{},ferito:0,ogg:[],part:[],num:[],scritte:[],
@@ -1283,13 +1286,15 @@ function ondata(dt){eventiCasuali(dt);const T=R.T,mi=Math.min(R.t/60|0,T.ondate.
     while(k>0){const tipo=pesata(O.mix);let [x,y]=fuoriVista();if(R.mosso&&(x-R.x)*R.fx+(y-R.y)*R.fy<0&&Math.random()<.5)[x,y]=fuoriVista();const g=tipo==='ultras'?Math.min(Math.ceil(k),3+rnd(4)|0):tipo==='ala'?2:1;for(let i=0;i<g;i++)creaNemico(tipo,x+rnd(-16,16),y+rnd(-16,16));k-=g}}
   if(R.mod==='boss'){if(R.mini<5&&R.t>=100*(R.mini+1)){const m=MINI[Math.min(3,R.mini++)];arrivaBoss(T.miniboss[m[1]],1,m[2])}}
   else if(R.mini<MINI.length&&R.t>=MINI[R.mini][0]){const m=MINI[R.mini++];arrivaBoss(T.miniboss[m[1]],1,m[2])}
+  // forziere garantito a chi ha una coppia pronta, tu o un compagno
+  if(!R.finale&&R.t<DURATA-4&&(cercaForziere()||R.rete&&[...amici.values()].some(a=>a.cerca&&!a.perso))&&!R.nem.some(e=>e.boss&&!e.morto)){R.tF+=dt;if(R.tF>ATTESA_FORZIERE){R.tF=-4;arrivaBoss(T.miniboss[0],1,R.t>400?2.2:1.1)}}else if(R.tF>0)R.tF=0;
   if(T.pericolo){R.pericolo-=dt;if(R.pericolo<=0){const v=R.vivi&&R.vivi.length?R.vivi:[R],n=1+(R.t>300)+(R.t>480);R.pericolo=T.pericolo.ogni*rnd(.8,1.2);for(let i=0;i<n;i++){const o=scegli(v),a=rnd(TAU),d=i?rnd(40,110):rnd(0,26);zona(o.x+Math.cos(a)*d,o.y+Math.sin(a)*d,T.pericolo.r,1.35,0,T.pericolo.d*R.D.danno*(1+(R.C.f-1)/2),'caduta')}}}
   if(!R.finale&&R.t>=DURATA){R.finale=true;for(const e of R.nem)if(!e.boss&&Math.random()<.5)e.hp=0,e.morto=true;arrivaBoss(T.finale,2)}
   const ev=[300,480][R.evento];if(ev&&R.t>=ev){R.evento++;avvisa('Invasione di campo!',R.rete?'Gli ultras vi circondano: aprite un varco':'Gli ultras ti circondano: apri un varco');const cc=R.vivi&&R.vivi.length?scegli(R.vivi):R;const n=Math.round((26+R.evento*6)*R.D.folla),d=Math.min(150,Math.max(V.w,V.h)*.42);
     for(let i=0;i<n;i++){const a=i/n*TAU,x=cc.x+Math.cos(a)*d,y=cc.y+Math.sin(a)*d,B=T.bordi;if(x>B.s&&x<T.w-B.d&&y>B.a&&y<T.h-B.b){const e=creaNemico('ultras',x,y);e.vel*=.75}}suona('boss')}
 }
 function avvisa(t,s){annuncio(t,s);if(R.rete)R.avv=[(R.avv?R.avv[0]:0)+1,t,s]} // l'annuncio arriva anche ai compagni
-function arrivaBoss(id,k,m=1){const [x,y]=fuoriVista(10),e=creaNemico(id,x,y,k);e.hp=e.mx*=m;R.boss=e;avvisa(e.n.nome,k>1?'Ultimo ostacolo: battilo ed è vittoria':'Battilo per il suo forziere');suona('boss');vibra([60,60,120]);R.scossa=.5}
+function arrivaBoss(id,k,m=1){const [x,y]=fuoriVista(10),e=creaNemico(id,x,y,k);e.hp=e.mx*=m;R.boss=e;avvisa(e.n.nome,k>1?'Ultimo ostacolo: battilo ed è vittoria':'Ha il contorno dorato: battilo per il forziere');suona('boss');vibra([60,60,120]);R.scossa=.5}
 
 /* ricerca nemici sulla griglia */
 function griglia(){const t=R.testa,s=R.succ,n=R.nem;t.fill(-1);for(let i=0;i<n.length;i++){const e=n[i],c=(clamp(e.y>>5,0,R.gh-1))*R.gw+clamp(e.x>>5,0,R.gw-1);s[i]=t[c];t[c]=i}}
@@ -1305,7 +1310,6 @@ function elimina(e){if(e.morto)return;e.morto=true;if(R.osp){R.uccisi.set(e.id,R
     R.ogg.push({k:'forziere',x:e.x,y:e.y,t:0});for(let i=0;i<14;i++)gemma(e.x+rnd(-26,26),e.y+rnd(-22,22),5);for(let i=0;i<6;i++)moneta(e.x+rnd(-24,24),e.y+rnd(-20,20),4);R.ogg.push({k:'calamita',x:e.x+22,y:e.y+10,t:0});
     if(R.boss===e)R.boss=R.nem.find(q=>q.boss&&!q.morto)||null;if(!R.vistoF){R.vistoF=true;annuncio('Forziere!','Toccalo per aprirlo')}return}
   if(e.tipo==='corrotto'){conta('corrotti');for(let i=0;i<14;i++)moneta(e.x+rnd(-30,30),e.y+rnd(-24,24),5);for(let i=0;i<8;i++)gemma(e.x+rnd(-26,26),e.y+rnd(-20,20),5);if(!R.osp&&R.ev&&R.ev.k==='corrotto')chiudiEvento(1);return}
-  if(R.regalo<=0&&Math.abs(e.x-R.x)<V.w*.45&&Math.abs(e.y-R.y)<V.h*.4){R.regalo=rnd(36,58)/R.s.fortuna;const w={};for(const k in BONUS)w[k]=BONUS[k].peso;R.ogg.push({k:pesata(w),x:e.x,y:e.y,t:0,b:1})}
   if(R.eff.coppa>0&&Math.random()<.3)moneta(e.x,e.y,1);
   gemma(e.x,e.y,e.n.xp);const f=R.s.fortuna;if(Math.random()<.038*f)moneta(e.x+rnd(-5,5),e.y,Math.random()<.1*f?5:1);else if(Math.random()<.003*f)R.ogg.push({k:'arancia',x:e.x,y:e.y,t:0});else if(Math.random()<.0012*f)R.ogg.push({k:'calamita',x:e.x,y:e.y,t:0})}
 function gemma(x,y,v){if(R.nGem>260){for(const o of R.ogg)if(o.k==='xp'&&!o.tira){o.v+=v;return}}R.ogg.push({k:'xp',x:x+rnd(-3,3),y:y+rnd(-3,3),v,t:0})}
@@ -1469,7 +1473,11 @@ function prendiBonus(k){const b=BONUS[k];conta('oggetti');annuncio(b.nome+'!',b.
   if(k==='petardo'){lampo('#ffffff',.35);R.scossa=.6;suona('scoppio');const v=nemiciVicini(R.x,R.y,999,999);conta('petardo',v.length,true);for(const e of v){if(!e.boss)ferisci(e,(e.hp+20)*1.6/R.s.danno,'petardo');else ferisci(e,130*forzaBonus(),'petardo')}}
   else if(k==='cronometro'){R.ostili.length=0;lampo('#3aa7e0',.3);suona('triplice')}else suona(k==='bengala'?'scoppio':'tesoro')}
 const RAGGIO_B=64;
-function passoBonus(dt){R.regalo-=dt;for(const k in R.eff)if(R.eff[k]>0)R.eff[k]=Math.max(0,R.eff[k]-dt);if(R.giu){R.eff={};return}
+// tre all'inizio, poi uno ogni tanto; in compagnia il sorteggio è lo stesso per tutti e ognuno raccoglie il suo
+function spargi(){const g=R.sorte,B=R.T.bordi,terra=R.ogg.filter(o=>o.b);let tot=0;for(const k in BONUS)tot+=BONUS[k].peso;let v=g()*tot,id='bengala';for(const k in BONUS){v-=BONUS[k].peso;if(v<0){id=k;break}}
+  for(let i=0;i<40;i++){const x=B.s+30+g()*(R.T.w-B.s-B.d-60),y=B.a+30+g()*(R.T.h-B.a-B.b-60);if(!libero(x,y,14)||Math.hypot(x-R.T.w/2,y-R.T.h/2)<320&&R.t<5||terra.some(o=>Math.hypot(o.x-x,o.y-y)<380))continue;if(terra.length<5)R.ogg.push({k:id,x,y,t:0,b:1});return}}
+function passoBonus(dt){if(!R.sorte){R.sorte=casuale(R.rete&&rete?rete.run:Math.random()*1e9|0);for(let i=0;i<3;i++)spargi();R.regalo=95}
+  R.regalo-=dt;if(R.regalo<=0){R.regalo=95;spargi()}for(const k in R.eff)if(R.eff[k]>0)R.eff[k]=Math.max(0,R.eff[k]-dt);if(R.giu){R.eff={};return}
   R.bEff-=dt;if(R.bEff>0||!(R.eff.bengala>0||R.eff.cronometro>0))return;R.bEff=.3;
   if(R.eff.bengala>0){const r=RAGGIO_B*R.s.area;vicino(R.x,R.y,r,(e,dx,dy)=>{ferisci(e,13*forzaBonus(),'bengala',dx*.4,dy*.4)});for(let i=0;i<5;i++){const a=rnd(TAU);particella(R.x+Math.cos(a)*r*.8,R.y+Math.sin(a)*r*.7,scegli(['#ff7a1a','#ffd23f','#e5352f']),40)}}
   // il blocco dura poco più dell'intervallo, così finisce insieme all'oggetto; per gli ospiti lo applica chi guida
@@ -1477,11 +1485,12 @@ function passoBonus(dt){R.regalo-=dt;for(const k in R.eff)if(R.eff[k]>0)R.eff[k]
 
 /* ---------- evoluzioni a coppie ---------- */
 const compagna=w=>R.armi.find(o=>o.id===COPPIE[w.id].con),pronta=w=>{const c=compagna(w);return!w.evo&&w.liv>=MAXL&&!!c&&c.liv>=MAXL};
-const comeEvolve=id=>`insieme a ${ARMI[COPPIE[id].con].nome}, tutte e due al livello ${MAXL}, dal forziere di un mini boss`;
+const conChi=id=>'Si evolve con '+ARMI[COPPIE[id].con].nome;
+const cercaForziere=()=>!R.forziere&&R.armi.some(pronta)&&!R.ogg.some(o=>o.k==='forziere');
 function indizio(){suona('indizio');vibra(25);for(let i=0;i<10;i++)particella(R.x,R.y-10,scegli(['#ffd23f','#ffffff']),80)}
 function guardaCoppie(){for(const w of R.armi){if(w.evo||w.liv<MAXL)continue;
     if(!w.max){w.max=true;if(!pronta(w))annuncio(ARMI[w.id].nome+' al massimo',S.evo.includes(w.id)?`Porta al massimo anche ${ARMI[COPPIE[w.id].con].nome}`:'Forse le manca una compagna')}
-    if(!w.avv&&pronta(w)){w.avv=true;indizio();annuncio('Coppia al massimo!','Apri il forziere di un mini boss')}
+    if(!w.avv&&pronta(w)){w.avv=true;indizio();annuncio('Coppia al massimo!',R.ogg.some(o=>o.k==='forziere')?'Apri il forziere':'Arriva un mini boss: ha il forziere')}
     if(w.avv&&Math.random()<.12)particella(R.x+rnd(-9,9),R.y-rnd(4,24),'#ffd23f',25)}}
 function evolvi(w){w.evo=true;w.attivi=0;w.pos=null;w.cd=.1;w.nuova=!S.evo.includes(w.id);if(w.nuova){S.evo.push(w.id);conta('evo',S.evo.length,true)}conta('evoPartita',R.armi.filter(a=>a.evo).length,true);statistiche();salva(true)}
 function guantiAttivi(w,L,dt){const r=L.R*R.s.area;w.ang+=dt*3.5;w.pos=w.pos||[];w.pos.length=L.n;
@@ -1660,7 +1669,7 @@ async function entraFuori(nome){
    - Chi esce può rientrare con livello e armi (vedi RIENTRO).
    Quello che arriva dagli altri non è affidabile: si legge solo ciò che è previsto.
    ===================================================================== */
-const PROTO=6,POSTI=4,RITMO=1/12,TETTO=3950;
+const PROTO=7,POSTI=4,RITMO=1/12,TETTO=3950;
 const COLORI_AMICI=['#ffd23f','#38c6f4','#ff7ab0'];
 let rete=null,avvisoRete='',occupato=false,codiceScritto='';
 const amici=new Map();                 // compagni di stanza, per identificativo
@@ -1750,7 +1759,7 @@ function leggiAmico(p){const d=p.presence;let a=amici.get(p.peer);
     if(Array.isArray(d.io)){const o=d.io;a.nx=intero(o[0],0,4000);a.ny=intero(o[1],0,4000);a.vx=intero(o[2],-400,400,0);a.vy=intero(o[3],-400,400,0);const f=intero(o[4],0,255);a.verso=f&1?1:-1;a.mosso=!!(f&2);a.giu=!!(f&4);a.prot=!!(f&8);a.hp=intero(o[5],0,100)/100;a.liv=intero(o[6],1,999);a.w=intero(o[7],100,900,210);a.h=intero(o[8],100,900,420);a.soccorso=intero(o[9],0,100)/100;a.eta=0;
       if(!a.piazzato||Math.hypot(a.nx-a.x,a.ny-a.y)>130){a.x=a.nx;a.y=a.ny;a.piazzato=true}}
     a.vis=leggiVisibili(d.vi);a.dIn=d.ep===rete.ep?d.d:undefined} // danni destinati a un capo precedente: non valgono più
-  a.pausa=d.p===1;leggiSosta(d.pa);leggiNumeri(d,a);
+  a.pausa=d.p===1;a.cerca=d.cp===1;leggiSosta(d.pa);leggiNumeri(d,a);
   if(d.h===1){const ep=intero(d.ep,0,1e6);if(rete.capo){if(ep>rete.ep||ep===rete.ep&&rete.mioId&&p.peer<rete.mioId)cediGuida(p.peer,ep)}else if(p.peer===rete.capoId)rete.ep=ep;else if(ep>rete.ep||!amici.has(rete.capoId)){rete.capoId=p.peer;rete.ep=ep;rete.ultimo=-1;rete.via=0;if(R&&R.osp){R.colpi.clear();R.uccisi.clear();R.avvN=undefined}}}
   a.capo=rete.capoId===p.peer;if(FUORI&&a.capo&&!rete.capo&&!R)prendiRosa(d.rosa);if(!rete.capo&&p.peer===rete.capoId)leggiCapo(d,a)}
 
@@ -1818,7 +1827,7 @@ function visibili(){const p=new Penna(),max=40;let n=0;const u=(k,x,y,a,b)=>{if(
   for(const o of R.tiri)u(o.k==='palla'&&o.scoppio?6:TIRI.indexOf(o.k),o.x,o.y,s(o.vx),s(o.vy));return p.testo()}
 function leggiVisibili(t){const L=new Lente(t),v=[];while(L.n>=7&&v.length<40)v.push({k:L.b(),x:L.w(),y:L.w(),a:L.b(),b:L.b()});return v}
 function statoGioco(){const n=++rete.n,m=R.mosso&&!R.giu,o={n,io:[Math.round(R.x),Math.round(R.y),m?Math.round(ing.x*R.s.vel):0,m?Math.round(ing.y*R.s.vel):0,(R.verso>0?1:0)|(m?2:0)|(R.giu?4:0)|(nascosto()&&!R.giu?8:0),Math.ceil(R.hp/R.s.vita*100),R.liv,V.w,V.h,Math.round(R.soccorso*100)],vi:visibili()};
-  o.h=rete.capo?1:0;o.ep=rete.ep;o.p=document.hidden?1:0;o.pa=[rete.pa.n,rete.pa.on?1:0,rete.pa.da];o.s=[rete.run,R.gett,...mieiNumeri()];
+  o.h=rete.capo?1:0;o.ep=rete.ep;o.p=document.hidden?1:0;o.pa=[rete.pa.n,rete.pa.on?1:0,rete.pa.da];o.cp=cercaForziere()?1:0;o.s=[rete.run,R.gett,...mieiNumeri()];
   if(rete.capo){o.st=R.esito==='vittoria'?'V':R.esito==='sconfitta'?'S':'g';o.run=rete.run;o.stage=R.T.id;o.cat=R.cat;o.t=Math.round(R.t*100)/100;const e=new Penna();for(const q of R.nem){if(q.morto)continue;const i=TIPI.indexOf(q.boss?q.tipo:q.tipo+SP.n[q.tipo].indexOf(q.sp));e.w(q.id&65535).b(i|(q.stord>0?32:0)|(q.lento>0?64:0)|(q.fase==='prepara'?128:0)).w(q.x).w(q.y).w(Math.ceil(q.hp/2))}o.e=e.testo();
     const l=new Penna();let k=0;for(let i=R.ostili.length-1;i>=0&&k<45;i--){const q=R.ostili[i];if(q.t>4.1){l.w(q.id&65535).w(q.x).w(q.y).s(q.vx).s(q.vy).b(Math.max(0,LANCI.indexOf(q.sp))).b(Math.min(255,q.d));k++}}o.o=l.testo();
     o.z=R.zone.slice(-12).filter(z=>z.att>0).map(z=>[z.id,Math.round(z.x),Math.round(z.y),Math.round(z.r),Math.round(z.att*100),Math.round(z.A*100),Math.round(z.dur*100),Math.round(z.d),ZONE.indexOf(z.k)]);
@@ -1869,7 +1878,7 @@ const AZIONI_RETE={
   stageStanza(id){if(S.stage.includes(id)){if(rete.stage!==id)rete.cat=0;rete.stage=id;sel.stage=id;mandaStanza();uiStanza()}},
   invita(){const u=location.href.split('#')[0]+'#s='+rete.codice,t='Gioca con me a Fischio finale! Tocca il link ed entri nella mia stanza ('+rete.codice+'): ';const wa=()=>{const f=document.createElement('a');f.href='https://wa.me/?text='+encodeURIComponent(t+u);f.target='_blank';f.rel='noopener';f.click()};if(navigator.share)navigator.share({title:'Fischio finale',text:t,url:u}).catch(e=>{if(e&&e.name!=='AbortError')wa()});else wa()},
   catStanza(i){i=+i;if(rete&&rete.capo&&i<=(S.stelle[rete.stage]||0)){rete.cat=i;mandaStanza();uiStanza()}},
-  viaStanza(){if(!rete||!rete.capo||!amici.size)return;rete.run=Math.floor(Math.random()*1e9)+1;rete.st='g';rete.pa={n:rete.pa.n+1,on:false,da:''};for(const a of amici.values()){a.piazzato=false;a.giu=false;a.vis=[];a.ack=0;a.visto=performance.now()}manda({st:'g',run:rete.run,stage:rete.stage,cat:rete.cat,asp:null,rosa:null});conta('insieme');inizia({capo:true},rete.stage,rete.cat);schieramento()},
+  viaStanza(){if(!rete||!rete.capo||!amici.size)return;rete.run=Math.floor(Math.random()*1e9)+1;rete.st='g';rete.pa={n:rete.pa.n+1,on:false,da:''};for(const a of amici.values()){a.piazzato=false;a.giu=false;a.vis=[];a.ack=0;a.visto=performance.now()}manda({st:'g',run:rete.run,stage:rete.stage,cat:rete.cat,asp:null,rosa:null,cp:0});conta('insieme');inizia({capo:true},rete.stage,rete.cat);schieramento()},
   tornaStanza(){R=null;if(rete){if(rete.capo)rete.st='l';mandaStanza()}mostra('stanza');uiStanza()},
 };
 
@@ -1920,8 +1929,9 @@ function disegna(){
     else if(e.orso){const k=e.orso*(e.orso>1?1.1:1),s=(e.verso>0?SP.orso.d:SP.orso.s)[1+(e.an|0)%2];g.drawImage(SP.ombraB,q(e.x-18*k*.55),q(e.y-6*k*.5),36*k*.55,11*k*.55);g.drawImage(s,q(e.x-15*k),q(e.y-31*k),30*k,32*k)}
     else if(e.s){const cop=R.y<e.y&&R.y>e.sy+8&&R.x>e.sx&&R.x<e.sx+e.s.width||R.fig.some(f=>f.y<e.y&&f.y>e.sy&&Math.abs(f.x-e.x)<e.s.width/2&&Math.hypot(f.x-R.x,f.y-R.y)<80);if(cop)g.globalAlpha=.45;g.drawImage(e.s,e.sx,e.sy);g.globalAlpha=1}
     else{const f=e.stord>0?0:1+(e.an*1.1|0)%2,l=e.fl>0?(e.verso>0?e.sp.b:e.sp.bs):(e.verso>0?e.sp.d:e.sp.s),om=e.boss?SP.ombraB:e.r>8?SP.ombraG:SP.ombra;
-      if(e.boss){g.globalAlpha=.4+.2*Math.sin(R.t*6);cerchioPix(g,e.x,e.y,24,.45,'#ff5a4a',2);g.globalAlpha=1}
+      if(e.boss){const oro=e.boss<2;g.globalAlpha=.55+.25*Math.sin(R.t*6);cerchioPix(g,e.x,e.y,27,.45,oro?'#ffd23f':'#ff5a4a',3);g.globalAlpha=1}
       g.drawImage(om,q(e.x-om.width/2),q(e.y-om.height/2));let jx=0;if(e.fase==='prepara')jx=Math.sin(R.t*60)*1.5;
+      if(e.boss){const o=alone(l[f],e.boss>1?'#e5352f':(R.t*4|0)%2?'#ffd23f':'#fff3b0');g.drawImage(o,q(e.x-e.sp.w/2+jx-4),q(e.y-e.sp.h+2-4));if(e.boss<2)g.drawImage(SP.forziere,q(e.x-SP.forziere.width/2),q(e.y-e.sp.h-SP.forziere.height-4+Math.sin(R.t*5)*2))}
       g.drawImage(l[f],q(e.x-e.sp.w/2+jx),q(e.y-e.sp.h+2-(e.n.vola?13+Math.sin(e.an)*2:0)));
       if(e.fase==='prepara'&&e.mossa==='carica'){g.globalAlpha=.7;for(let k=1;k<7;k++){g.fillStyle=k%2?'#ff5a4a':'#fff';g.fillRect(q(e.x+e.ax*k*24-3),q(e.y+e.ay*k*24-3),6,6)}g.globalAlpha=1}
       if(e.stord>0){g.fillStyle='#ffd23f';for(let k=0;k<3;k++)g.fillRect(q(e.x+Math.cos(R.t*6+k*2.1)*7-1),q(e.y-e.sp.h-1+Math.sin(R.t*6+k*2.1)*2),2,2)}
@@ -1957,7 +1967,7 @@ function disegna(){
   if(R.eff.cronometro>0){g.globalAlpha=.2;g.fillStyle='#3aa7e0';g.fillRect(0,0,V.w,V.h);g.globalAlpha=1}
   if(R.lampo){g.globalAlpha=.4*R.lampo.t/R.lampo.T;g.fillStyle=R.lampo.c;g.fillRect(0,0,V.w,V.h);g.globalAlpha=1}
   if(!R.fine){for(const f of R.fig){const d=Math.hypot(f.x-R.x,f.y-R.y);if(d<R_INDIZIO)freccia(g,f.x-ox,f.y-oy,SP.freccia,SP.figurina)}
-    for(const o of R.ogg)if(o.k==='forziere')freccia(g,o.x-ox,o.y-oy,SP.frecciaR,SP.forziere);
+    for(const o of R.ogg)if(o.k==='forziere')freccia(g,o.x-ox,o.y-oy,SP.frecciaR,SP.forziere);else if(o.b&&Math.hypot(o.x-R.x,o.y-R.y)<430)freccia(g,o.x-ox,o.y-oy,SP.freccia,IC[o.k]);
     if(R.rete)for(const a of amici.values())if(!a.perso&&a.icona)freccia(g,a.x-ox,a.y-oy-12,SP.frecciaR,a.giu?IC.vita:a.icona);
     if(R.ev&&!R.ev.esito){const e=R.ev;if(e.k==='rigore')freccia(g,e.bx-ox,e.by-oy,SP.freccia,IC.pallone);else if(e.k==='cane'&&!e.preso)freccia(g,e.bx-ox,e.by-oy,SP.freccia,IC.vita);else if(e.k==='corrotto'){const n=R.nem.find(n=>n.tipo==='corrotto');if(n)freccia(g,n.x-ox,n.y-oy,SP.freccia,IC.monete)}}
     if(R.boss&&!R.boss.morto)freccia(g,R.boss.x-ox,R.boss.y-oy-14,SP.frecciaR,IC.teschio)}
@@ -1976,6 +1986,8 @@ function freccia(g,x,y,s,icona){const m=17,su=(R.hudAlto||70)/V.css;if(x>4&&x<V.
 function omoGiocatore(g,q){if(R.giu){aTerra(g,q,R,SP.g[R.P.id],R.soccorso);return}
   if(R.buff&&R.buff.k==='fantasma'){const s=SP.g[R.P.id];g.globalAlpha=.4+.1*Math.sin(R.t*9);g.drawImage((R.verso>0?s.d:s.s)[R.mosso?1+(R.passo|0)%2:0],q(R.x-11),q(R.y-27));g.globalAlpha=1;return}
   if(R.buff){const b=R.buff,c=b.k==='muro'?'#12a39a':b.k==='pressing'?'#e5352f':'#ffd23f',r=b.k==='pressing'?62:20;g.globalAlpha=b.t<1&&(R.t*8|0)%2?.3:.8;cerchioPix(g,R.x,R.y-(b.k==='pressing'?0:9),r,b.k==='pressing'?.9:1,c,3);g.globalAlpha=1}const s=SP.g[R.P.id],f=R.mosso?1+(R.passo|0)%2:0;g.drawImage(SP.ombra,q(R.x-7),q(R.y-2));cerchioPix(g,R.x,R.y,10,.45,'#ffffff',1);if(R.inv>0&&R.t>1.2&&(R.t*20|0)%2)g.globalAlpha=.45;g.drawImage((R.verso>0?s.d:s.s)[f],q(R.x-11),q(R.y-27));g.globalAlpha=1}
+// sagoma colorata più larga di 3 pixel: messa sotto al disegno fa da contorno
+const _cont=new WeakMap();function alone(s,c){let m=_cont.get(s);if(!m)_cont.set(s,m={});if(m[c])return m[c];const t=tela(s.width+8,s.height+8),g=t.getContext('2d');for(let i=0;i<16;i++){const a=i/16*TAU;g.drawImage(s,4+Math.round(Math.cos(a)*3),4+Math.round(Math.sin(a)*3))}g.globalCompositeOperation='source-in';g.fillStyle=c;g.fillRect(0,0,t.width,t.height);return m[c]=t}
 function ellisse(g,x,y,a,b){g.beginPath();g.ellipse(x,y,Math.max(0,a),Math.max(0,b),0,0,TAU);g.fill()}
 function cerchioPix(g,x,y,r,k,c,s){if(r<1)return;g.strokeStyle=c;g.lineWidth=s;g.beginPath();g.ellipse(x,y,r,r*k,0,0,TAU);g.stroke()}
 
@@ -2063,9 +2075,9 @@ function uiNegozio(){const tot=Math.floor(NEGOZIO.reduce((a,n)=>a+spesoIn(n),0)*
   <h3 class="sez">Armi da sbloccare</h3><div class="lista l2">${Object.keys(ARMI).filter(k=>ARMI[k].costo).map(k=>`<div class="pan voce">${img(k)}<div><b>${ARMI[k].nome}</b><p>${ARMI[k].testo}</p></div>${S.armi.includes(k)?'<b>Tua</b>':prezzo('arma:'+k,ARMI[k].costo,ARMI[k].nome)}</div>`).join('')}</div>`}
 function uiCollezione(){const nf=STAGE.reduce((a,s)=>a+s.figurine.length,0),K=Object.keys(ARMI);
   $('collezioneIn').innerHTML=testa_('Collezione')+`<h3 class="sez">Figurine ${S.fig.length} di ${nf}</h3><div class="album">${STAGE.map(s=>s.figurine.map(f=>{const ok=S.fig.includes(f.id),ic=f.arma||(f.monete?'monete':'maglia');return`<div class="pan ${ok?'':'vuota'}"><div class="q">${img(ic)}</div><b>${ok?f.nome:'Da trovare'}</b><p>${ok?f.premio:f.indizio}<br>${s.nome}</p></div>`}).join('')).join('')}</div>
-  <h3 class="sez">Evoluzioni segrete ${S.evo.length} di ${K.length}</h3><div class="pan nota">Ogni arma ha una compagna segreta. Portale tutte e due al livello ${MAXL}, poi apri il forziere di un mini boss.</div><div class="lista l2">${K.map(k=>{const a=ARMI[k],ok=S.evo.includes(k),disp=armaDisponibile(k)||ok,s=S.soffiate.includes(k);return`<div class="pan voce" style="grid-template-columns:40px 1fr${!ok&&!s&&disp?' auto':''}">${img(ok?k+'_e':disp?k:'lucchetto')}<div><b>${ok?a.evo.nome:disp?a.nome:'Arma bloccata'}</b><p>${ok?'Si ottiene '+comeEvolve(k):!disp?(a.costo?'Si sblocca nel negozio':'Si sblocca con una figurina'):s?`"${COPPIE[k].soffiata}"`:'Segreto da scoprire'}</p></div>${!ok&&!s&&disp?`<button class="btn" data-act="soffiata:${k}" ${S.monete<COSTO_SOFFIATA?'disabled':''} aria-label="Compra una soffiata, ${COSTO_SOFFIATA} monete">${img('segreto')}${COSTO_SOFFIATA}</button>`:''}</div>`}).join('')}</div>
+  <h3 class="sez">Evoluzioni segrete ${S.evo.length} di ${K.length}</h3><div class="pan nota">Ogni arma ha una compagna segreta. Portale tutte e due al livello ${MAXL}, poi apri il forziere di un mini boss.</div><div class="lista l2">${K.map(k=>{const a=ARMI[k],ok=S.evo.includes(k),disp=armaDisponibile(k)||ok,s=S.soffiate.includes(k);return`<div class="pan voce" style="grid-template-columns:40px 1fr${!ok&&!s&&disp?' auto':''}">${img(ok?k+'_e':disp?k:'lucchetto')}<div><b>${ok?a.evo.nome:disp?a.nome:'Arma bloccata'}</b><p>${ok?`${a.nome} e ${ARMI[COPPIE[k].con].nome}`:!disp?(a.costo?'Si sblocca nel negozio':'Si sblocca con una figurina'):s?`"${COPPIE[k].soffiata}"`:'Segreto da scoprire'}</p></div>${!ok&&!s&&disp?`<button class="btn" data-act="soffiata:${k}" ${S.monete<COSTO_SOFFIATA?'disabled':''} aria-label="Compra una soffiata, ${COSTO_SOFFIATA} monete">${img('segreto')}${COSTO_SOFFIATA}</button>`:''}</div>`}).join('')}</div>
   <div class="pan nota">Le soffiate costano ${COSTO_SOFFIATA} monete e sono solo indovinelli.</div>
-  <h3 class="sez">Oggetti in campo</h3><div class="pan nota">Li lascia ogni tanto un nemico battuto: passaci sopra per usarli.</div><div class="lista l2">${Object.keys(BONUS).map(k=>`<div class="pan voce" style="grid-template-columns:40px 1fr">${img(k)}<div><b>${BONUS[k].nome}</b><p>${BONUS[k].testo}</p></div></div>`).join('')}</div>
+  <h3 class="sez">Oggetti in campo</h3><div class="pan nota">Sono sparsi per il campo, ogni volta in punti diversi. Quando sei vicino, una freccia li indica.</div><div class="lista l2">${Object.keys(BONUS).map(k=>`<div class="pan voce" style="grid-template-columns:40px 1fr">${img(k)}<div><b>${BONUS[k].nome}</b><p>${BONUS[k].testo}</p></div></div>`).join('')}</div>
   <h3 class="sez">Rosa ${S.pers.length} di ${PERSONAGGI.length}, stage ${S.stage.length} di ${STAGE.length}</h3><div class="pan nota">${PERSONAGGI.map(p=>`${S.pers.includes(p.id)?'✓':'·'} ${esc(p.nome)}, ${p.ruolo.toLowerCase()}`).join('<br>')}<br>${STAGE.map(p=>`${S.stage.includes(p.id)?'✓':'·'} ${p.nome}`).join('<br>')}</div>`}
 function uiObiettivi(){const v=o=>Math.min(o.n,S.conti[o.conto]||0),f=S.obFatti.length,L=[...OBIETTIVI].sort((a,b)=>S.obFatti.includes(a.id)-S.obFatti.includes(b.id));
   $('obiettiviIn').innerHTML=testa_('Obiettivi')+`<h3 class="sez">Raggiunti ${f} di ${OBIETTIVI.length}</h3><div class="lista l2">${L.map(o=>{const ok=S.obFatti.includes(o.id);return`<div class="pan voce ${ok?'fatto':''}">${img('coppa')}<div><b>${o.nome}</b><p>${o.testo}</p>${ok?'':`<div class="avanza"><i style="width:${v(o)/o.n*100}%"></i></div>`}</div><span class="riga">${ok?'Fatto':`${img('monete')}<b>${o.premio}</b>`}</span></div>`}).join('')}</div>`}
@@ -2079,7 +2091,7 @@ function conferma(t,p,act,si,no){$('confermaIn').innerHTML=`<h2>${t}</h2><p>${p}
 /* ---------- partita: livello, forziere, pausa, fine ---------- */
 let carteOra=[];
 // sulle carte: solo le evoluzioni già scoperte, sia dell'arma sia di quelle che aspettano lei
-function noteEvo(id){const riga=(k,t)=>`<p class="evoc">${img(k+'_e')}<span>${t}</span></p>`;return(S.evo.includes(id)?riga(id,`Diventa <b>${ARMI[id].evo.nome}</b> ${comeEvolve(id)}`):'')+R.armi.filter(w=>!w.evo&&w.id!==id&&COPPIE[w.id].con===id&&S.evo.includes(w.id)).map(w=>riga(w.id,`Serve a ${ARMI[w.id].nome} per diventare <b>${ARMI[w.id].evo.nome}</b>`)).join('')}
+function noteEvo(id){const attesa=R.armi.find(w=>!w.evo&&w.id!==id&&COPPIE[w.id].con===id&&S.evo.includes(w.id)),c=attesa?attesa.id:S.evo.includes(id)?COPPIE[id].con:'';return c?`<p class="evoc">${img(c)}<span>${attesa&&COPPIE[id].con!==c?'Fa evolvere':'Si evolve con'} <b>${ARMI[c].nome}</b></span></p>`:''}
 function cartaHtml(o,i){const arma=o.k==='arma',a=arma?ARMI[o.id]:POTENZIAMENTI[o.id];if(o.k==='monete')return`<button class="pan carta" data-act="carta:${i}">${img('monete')}<span><b>Premio partita</b><p>+25 monete</p></span></button>`;if(o.k==='cura')return`<button class="pan carta" data-act="carta:${i}">${img('arancia')}<span><b>Spicchio d'arancia</b><p>Recuperi il 35% della vita</p></span></button>`;
   if(o.k==='boato')return`<button class="pan carta" data-act="carta:${i}">${img('tifoseria')}<span><b>Boato della curva</b><p>Colpisce tutti i nemici sullo schermo</p></span></button>`;
   const t=arma?(o.liv>1?a.livelli[o.liv-1].t:a.testo):a.testo;
@@ -2093,7 +2105,7 @@ function apriEvoluzione(w){R.stato='forziere';R.scade=10;const e=ARMI[w.id].evo;
   $('forziereIn').innerHTML=`<h2>${w.nuova?'Segreto scoperto!':'Evoluzione!'}</h2><div class="raggi">${img(w.id+'_e')}</div><div class="pan nota"><b>${e.nome}</b><br>${e.testo}</div>${w.nuova?`<div class="pan nota">${ARMI[w.id].nome} e ${ARMI[COPPIE[w.id].con].nome} al livello ${MAXL}: ora lo trovi nella collezione.</div>`:''}<button class="btn g" data-act="riprendi">In campo!</button>`;
   bloccoTap=performance.now()+500;mostra('forziere')}
 function pausa(){if(!R||R.stato!=='gioco'||R.fine)return;if(R.rete)chiediSosta(true);else mostraPausa()}
-function mostraPausa(){R.stato='pausa';const eq=R.armi.map(w=>{const a=ARMI[w.id];return`<div class="riga">${img(w.evo?w.id+'_e':w.id)}<span><b>${w.evo?a.evo.nome:a.nome}</b> ${w.evo?'evoluta':'liv. '+w.liv}${w.evo?'':S.evo.includes(w.id)?pronta(w)?`<br>Pronta! Diventa ${a.evo.nome} con il prossimo forziere`:`<br>Diventa ${a.evo.nome} ${comeEvolve(w.id)}`:pronta(w)?'<br>Pronta! Apri il forziere di un mini boss':w.liv<MAXL?'':`<br>${S.soffiate.includes(w.id)?`"${COPPIE[w.id].soffiata}"`:'Forse le manca una compagna...'}`}</span></div>`}).join('')+(R.pot.length?`<div>${R.pot.map(p=>`${POTENZIAMENTI[p.id].nome} ${p.liv}`).join(', ')}</div>`:'');
+function mostraPausa(){R.stato='pausa';const eq=R.armi.map(w=>{const a=ARMI[w.id];return`<div class="riga">${img(w.evo?w.id+'_e':w.id)}<span><b>${w.evo?a.evo.nome:a.nome}</b> ${w.evo?'evoluta':'liv. '+w.liv}${w.evo?'':S.evo.includes(w.id)?pronta(w)?'<br>Pronta: serve un forziere':'<br>'+conChi(w.id):pronta(w)?'<br>Pronta: serve un forziere':w.liv<MAXL?'':`<br>${S.soffiate.includes(w.id)?`"${COPPIE[w.id].soffiata}"`:'Forse le manca una compagna...'}`}</span></div>`}).join('')+(R.pot.length?`<div>${R.pot.map(p=>`${POTENZIAMENTI[p.id].nome} ${p.liv}`).join(', ')}</div>`:'');
   $('pausaIn').innerHTML=`<h2>Pausa</h2>${R.rete?`<p>${R.sostaDa?esc(R.sostaDa)+' ha fermato il gioco. ':''}Siete fermi tutti.</p>`:''}<div class="pan equip">${eq}</div><button class="btn g" data-act="riprendi">${R.rete?'Riprendi per tutti':'Riprendi'}</button><div class="due"><button class="btn" data-act="opzP:suoni">Audio: ${S.opz.suoni?'sì':'no'}</button><button class="btn" data-act="opzP:musica">Musica: ${S.opz.musica?'sì':'no'}</button></div><button class="btn" data-act="chiediEsci">Esci dalla partita</button>`;mostra('pausa');salva(true)}
 function registra(){conta('tempo',Math.min(DURATA,R.t),true);if(!R.segnata){R.segnata=true;const m=Math.floor(R.t/60);if(m)conta('minuti',m);conta('livello',R.liv,true);conta('dannoPartita',Object.values(R.danni).reduce((a,b)=>a+b,0),true)}const k=R.T.id;S.record[k]=Math.max(S.record[k]||0,Math.min(DURATA,Math.floor(R.t)));salva(true)}
 function concludi(){R.stato='fine';if(R.rete)scordaRientro();registra();const v=R.esito==='vittoria',D=Object.entries(R.danni).sort((a,b)=>b[1]-a[1]),mx=D[0]?D[0][1]:1;
