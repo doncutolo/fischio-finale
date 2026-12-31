@@ -315,7 +315,8 @@ const MOSSE = {
 const RARITA=[ { nome:'Dilettante', p:.55, c:'#9fb0a4' }, { nome:'Professionista', p:.30, c:'#3aa7e0' }, { nome:'Campione', p:.12, c:'#b06cf0' }, { nome:'Leggenda', p:.03, c:'#ffb81f' } ];
 const CAMPIONATI={ ita:{ nome:'Campionato italiano', breve:'Italiano', c:'#2f8a47', c2:'#e5352f' }, sud:{ nome:'Campionato sudamericano', breve:'Sudamericano', c:'#1c7fe0', c2:'#ffd23f' } };
 const GARANZIA=50, COPIE=[2,3,5], SCARTI=4; // Leggenda sicura; copie per ogni stella; doppioni in più per riavere un biglietto
-const BIGLIETTI={ benvenuto:5, mini:.4, finale:2, miniRapida:.1, rapida:.5, sfida:3, obiettivo:1, album:10, albumMonete:4000 };
+/* biglietti: numeri sotto l'uno = probabilità. obiettivoDa = solo gli obiettivi che pagano almeno così danno un biglietto. oro = bandierina dorata */
+const BIGLIETTI={ benvenuto:3, mini:.08, finale:1, miniRapida:.02, rapida:.2, sfida:1, obiettivo:1, obiettivoDa:1500, oro:1, album:5, albumMonete:4000 };
 PERSONAGGI.push(
   { id:'i_tornelli', camp:'ita', rar:0, nome:'Gino Tornelli', ruolo:'Terzino di fascia', numero:2, arma:'scivolata', mossa:'corsia', mossa2:'sgommata', scheda:'Entra allo stadio dai tornelli anche quando gioca.', bonus:{ vel:.1, danno:.1 },
     aspetto:{ pelle:'#f0b48a', capelli:'#5a3420', stile:'riga', maglia:'#1f6a38', maglia2:'#ffd23f', motivo:'spalle', pantaloni:'#ffffff', calze:'#1f6a38', scarpe:'#1b1830' } },
@@ -484,6 +485,9 @@ const POTENZIAMENTI = {
 /* ---------- OGGETTI SPECIALI ----------
    Sono sparsi a caso sul campo, in punti diversi a ogni partita. t = secondi d'effetto (0 = subito), peso = quanto è frequente. */
 /* bandierine da rompere: quante in campo, ogni quanti secondi ne spunta una, e che cosa lasciano (pesi) */
+/* botola: si apre dopo n bandierine rotte nella partita; dentro c'è un guardiano (mini boss) e un forziere d'oro.
+   oro = secondo in cui spunta la bandierina dorata. Niente di tutto questo nel Recupero */
+const BOTOLA={ n:10, oro:150, carte:3, monete:60, vita:1.5, nomi:{ campetto:'Scantinato del custode', stadio:'Sala trofei', spiaggia:'Grotta del lido', montagna:'Cantina del rifugio', porto:'Stiva sigillata', luna:'Cratere nascosto' } };
 const BANDIERINE={ n:14, ogni:14, dentro:{ moneta:78, monete:7, arancia:9, bonus:6 } };
 const BONUS = {
   bengala:{ nome:'Bengala', testo:'Per 7 secondi brucia chi ti sta attorno', t:7, peso:3, c:'#ff7a1a' },
@@ -735,76 +739,76 @@ const EVENTI = {
 /* ---------- OBIETTIVI ----------
    conto = cosa si conta (vedi conta() nel motore), n = traguardo, premio in monete. */
 const OBIETTIVI = [
-  { id:'ko1', nome:'Riscaldamento', testo:'Batti 500 nemici', conto:'ko', n:500, premio:100 },
-  { id:'ko2', nome:'Titolare fisso', testo:'Batti 10.000 nemici', conto:'ko', n:10000, premio:500 },
-  { id:'ko3', nome:'Macchina da guerra', testo:'Batti 100.000 nemici', conto:'ko', n:100000, premio:2500 },
-  { id:'t1', nome:'Primo tempo', testo:'Resisti 5 minuti in una partita', conto:'tempo', n:300, premio:150 },
-  { id:'t2', nome:'Fino al recupero', testo:'Arriva al boss finale', conto:'tempo', n:600, premio:400 },
-  { id:'boss1', nome:'Capobranco', testo:'Batti 5 boss', conto:'boss', n:5, premio:250 },
-  { id:'boss2', nome:'Nessuno è intoccabile', testo:'Batti 40 boss', conto:'boss', n:40, premio:1200 },
-  { id:'v1', nome:'Tre punti', testo:'Vinci una partita', conto:'vittorie', n:1, premio:500 },
-  { id:'v2', nome:'Campione', testo:'Vinci in tre stage diversi', conto:'stageVinti', n:3, premio:3000 },
-  { id:'evo1', nome:'Curioso', testo:'Scopri un segreto', conto:'evo', n:1, premio:300 },
-  { id:'evo2', nome:'Detective', testo:'Scopri 6 segreti', conto:'evo', n:6, premio:1200 },
-  { id:'evo3', nome:'Enciclopedia', testo:'Scopri tutti i 13 segreti', conto:'evo', n:13, premio:4000 },
-  { id:'rig', nome:'Freddezza', testo:'Segna 5 rigori', conto:'rigori', n:5, premio:400 },
-  { id:'corr', nome:'Giustizia sportiva', testo:'Ferma 3 arbitri corrotti', conto:'corrotti', n:3, premio:400 },
-  { id:'cane', nome:'Migliore amico', testo:'Accarezza 5 cani', conto:'cani', n:5, premio:250 },
-  { id:'arb', nome:'Contestazione', testo:'Batti 200 arbitri impazziti', conto:'arbitri', n:200, premio:500 },
-  { id:'fig', nome:'Collezionista', testo:'Trova 6 figurine', conto:'figurine', n:6, premio:1500 },
-  { id:'coop1', nome:'Spogliatoio unito', testo:'Gioca 3 partite con gli amici', conto:'insieme', n:3, premio:400 },
-  { id:'coop2', nome:'Uno per tutti', testo:'Rialza 5 compagni', conto:'rialzi', n:5, premio:500 },
-  { id:'fig2', nome:'Album completo', testo:'Trova tutte le 9 figurine', conto:'figurine', n:9, premio:3000 },
-  { id:'ko4', nome:'Terrore delle curve', testo:'Batti 500.000 nemici', conto:'ko', n:500000, premio:8000 },
-  { id:'boss3', nome:'Ammazzagiganti', testo:'Batti 200 boss', conto:'boss', n:200, premio:3000 },
-  { id:'v3', nome:'Abitudine a vincere', testo:'Vinci 15 partite', conto:'vittorie', n:15, premio:1500 },
-  { id:'v4', nome:'Dinastia', testo:'Vinci 60 partite', conto:'vittorie', n:60, premio:5000 },
-  { id:'stg5', nome:'Giramondo', testo:'Vinci in cinque stage diversi', conto:'stageVinti', n:5, premio:4000 },
-  { id:'stg6', nome:'Fuori dal mondo', testo:'Vinci in tutti e sei gli stage', conto:'stageVinti', n:6, premio:8000 },
-  { id:'cat1', nome:'Promozione', testo:'Conquista 4 categorie in totale', conto:'categorie', n:4, premio:600 },
-  { id:'cat2', nome:'Scalata', testo:'Conquista 12 categorie in totale', conto:'categorie', n:12, premio:3000 },
-  { id:'cat3', nome:'Vetta', testo:'Conquista 22 categorie in totale', conto:'categorie', n:22, premio:9000 },
-  { id:'leg', nome:'Leggenda', testo:'Vinci uno stage in categoria Leggenda', conto:'catMax', n:6, premio:6000 },
-  { id:'pv1', nome:'Turnover', testo:'Vinci con 5 giocatori diversi', conto:'persVinti', n:5, premio:1500 },
-  { id:'pv2', nome:'Rosa lunga', testo:'Vinci con 12 giocatori diversi', conto:'persVinti', n:12, premio:8000 },
-  { id:'liv1', nome:'In forma', testo:'Arriva al livello 40 in una partita', conto:'livello', n:40, premio:400 },
-  { id:'liv2', nome:'Fuori scala', testo:'Arriva al livello 55 in una partita', conto:'livello', n:55, premio:2500 },
-  { id:'evp1', nome:'Doppia evoluzione', testo:'Evolvi 2 armi nella stessa partita', conto:'evoPartita', n:2, premio:600 },
-  { id:'evp2', nome:'Arsenale completo', testo:'Evolvi 4 armi nella stessa partita', conto:'evoPartita', n:4, premio:5000 },
-  { id:'imp', nome:'Imprendibile', testo:'Vinci subendo meno di 120 danni', conto:'pulita', n:1, premio:3000 },
-  { id:'ess', nome:'Essenziale', testo:'Vinci con al massimo due armi', conto:'essenziale', n:1, premio:3000 },
-  { id:'dan', nome:'Uragano', testo:'Fai 5 milioni di danni in una partita', conto:'dannoPartita', n:5000000, premio:2500 },
-  { id:'bon1', nome:'Raccattapalle', testo:'Usa 25 oggetti speciali', conto:'oggetti', n:25, premio:300 },
-  { id:'bon2', nome:'Magazziniere', testo:'Usa 150 oggetti speciali', conto:'oggetti', n:150, premio:2500 },
-  { id:'pet', nome:'Gran finale', testo:'Colpisci 60 nemici con un solo petardo', conto:'petardo', n:60, premio:1000 },
-  { id:'all1', nome:'Preparazione', testo:'Compra 30 livelli di allenamento', conto:'allenamento', n:30, premio:800 },
-  { id:'all2', nome:'Doppia seduta', testo:'Compra 75 livelli di allenamento', conto:'allenamento', n:75, premio:3000 },
-  { id:'all3', nome:'Macchina perfetta', testo:'Compra tutti i 120 livelli di allenamento', conto:'allenamento', n:120, premio:10000 },
-  { id:'gua1', nome:'Sponsor', testo:'Guadagna 10.000 monete giocando', conto:'guadagno', n:10000, premio:500 },
-  { id:'gua2', nome:'Diritti televisivi', testo:'Guadagna 100.000 monete giocando', conto:'guadagno', n:100000, premio:5000 },
-  { id:'sf1', nome:'Appuntamento fisso', testo:'Vinci 3 sfide del giorno', conto:'sfide', n:3, premio:800 },
-  { id:'sf2', nome:'Mai un giorno di riposo', testo:'Vinci 20 sfide del giorno', conto:'sfide', n:20, premio:4000 },
-  { id:'sf3', nome:'Calendario pieno', testo:'Vinci 60 sfide del giorno', conto:'sfide', n:60, premio:10000 },
-  { id:'ban1', nome:'Vandalo', testo:'Rompi 100 bandierine', conto:'bandierine', n:100, premio:400 },
-  { id:'ban2', nome:'Terra bruciata', testo:'Rompi 1.000 bandierine', conto:'bandierine', n:1000, premio:3000 },
-  { id:'gio1', nome:'Gavetta', testo:'Porta un giocatore al livello 5', conto:'livG', n:5, premio:300 },
-  { id:'gio2', nome:'Specialista', testo:'Porta un giocatore al livello 10', conto:'livG', n:10, premio:1000 },
-  { id:'gio3', nome:'Maestro', testo:'Porta un giocatore al livello 15', conto:'livG', n:15, premio:3000 },
-  { id:'gio4', nome:'Spogliatoio di talenti', testo:'Porta 8 giocatori al livello 10', conto:'livG10', n:8, premio:8000 },
-  { id:'min1', nome:'Abbonato', testo:'Gioca per 5 ore in totale', conto:'minuti', n:300, premio:800 },
-  { id:'min2', nome:'Una vita allo stadio', testo:'Gioca per 30 ore in totale', conto:'minuti', n:1800, premio:5000 },
-  { id:'rig2', nome:'Cecchino', testo:'Segna 25 rigori', conto:'rigori', n:25, premio:1500 },
-  { id:'corr2', nome:'Mani pulite', testo:'Ferma 25 arbitri corrotti', conto:'corrotti', n:25, premio:1500 },
-  { id:'cane2', nome:'Canile comunale', testo:'Accarezza 40 cani', conto:'cani', n:40, premio:1500 },
-  { id:'coop3', nome:'Squadra vera', testo:'Vinci 10 partite con gli amici', conto:'vinteInsieme', n:10, premio:2500 },
-  { id:'coop4', nome:'Barelliere', testo:'Rialza 40 compagni', conto:'rialzi', n:40, premio:2500 },
-  { id:'rap1', nome:'Tre minuti ancora', testo:'Arriva vivo alla fine di un Recupero', conto:'rapide', n:1, premio:300 },
-  { id:'rap2', nome:'Zona Cesarini', testo:'Batti il boss in 10 Recuperi', conto:'rapideBoss', n:10, premio:2000 },
-  { id:'rap3', nome:'Capocannoniere', testo:'Fai 350.000 punti in un Recupero', conto:'puntiRapida', n:350000, premio:3000 },
-  { id:'mer1', nome:'Primo ingaggio', testo:'Apri un pacchetto al Calciomercato', conto:'pacchetti', n:1, premio:200 },
-  { id:'mer2', nome:'Direttore sportivo', testo:'Trova 10 giocatori al Calciomercato', conto:'ingaggi', n:10, premio:1500 },
-  { id:'mer3', nome:'Re del mercato', testo:'Trova 20 giocatori al Calciomercato', conto:'ingaggi', n:20, premio:5000 },
-  { id:'mer4', nome:'Colpo di mercato', testo:'Trova una Leggenda', conto:'leggende', n:1, premio:2000 },
+  { id:'ko1', nome:'Riscaldamento', testo:'Batti 500 nemici', conto:'ko', n:500, premio:50 },
+  { id:'ko2', nome:'Titolare fisso', testo:'Batti 10.000 nemici', conto:'ko', n:10000, premio:250 },
+  { id:'ko3', nome:'Macchina da guerra', testo:'Batti 100.000 nemici', conto:'ko', n:100000, premio:1250 },
+  { id:'t1', nome:'Primo tempo', testo:'Resisti 5 minuti in una partita', conto:'tempo', n:300, premio:80 },
+  { id:'t2', nome:'Fino al recupero', testo:'Arriva al boss finale', conto:'tempo', n:600, premio:200 },
+  { id:'boss1', nome:'Capobranco', testo:'Batti 5 boss', conto:'boss', n:5, premio:120 },
+  { id:'boss2', nome:'Nessuno è intoccabile', testo:'Batti 40 boss', conto:'boss', n:40, premio:600 },
+  { id:'v1', nome:'Tre punti', testo:'Vinci una partita', conto:'vittorie', n:1, premio:250 },
+  { id:'v2', nome:'Campione', testo:'Vinci in tre stage diversi', conto:'stageVinti', n:3, premio:1500 },
+  { id:'evo1', nome:'Curioso', testo:'Scopri un segreto', conto:'evo', n:1, premio:150 },
+  { id:'evo2', nome:'Detective', testo:'Scopri 6 segreti', conto:'evo', n:6, premio:600 },
+  { id:'evo3', nome:'Enciclopedia', testo:'Scopri tutti i 13 segreti', conto:'evo', n:13, premio:2000 },
+  { id:'rig', nome:'Freddezza', testo:'Segna 5 rigori', conto:'rigori', n:5, premio:200 },
+  { id:'corr', nome:'Giustizia sportiva', testo:'Ferma 3 arbitri corrotti', conto:'corrotti', n:3, premio:200 },
+  { id:'cane', nome:'Migliore amico', testo:'Accarezza 5 cani', conto:'cani', n:5, premio:120 },
+  { id:'arb', nome:'Contestazione', testo:'Batti 200 arbitri impazziti', conto:'arbitri', n:200, premio:250 },
+  { id:'fig', nome:'Collezionista', testo:'Trova 6 figurine', conto:'figurine', n:6, premio:750 },
+  { id:'coop1', nome:'Spogliatoio unito', testo:'Gioca 3 partite con gli amici', conto:'insieme', n:3, premio:200 },
+  { id:'coop2', nome:'Uno per tutti', testo:'Rialza 5 compagni', conto:'rialzi', n:5, premio:250 },
+  { id:'fig2', nome:'Album completo', testo:'Trova tutte le 9 figurine', conto:'figurine', n:9, premio:1500 },
+  { id:'ko4', nome:'Terrore delle curve', testo:'Batti 500.000 nemici', conto:'ko', n:500000, premio:4000 },
+  { id:'boss3', nome:'Ammazzagiganti', testo:'Batti 200 boss', conto:'boss', n:200, premio:1500 },
+  { id:'v3', nome:'Abitudine a vincere', testo:'Vinci 15 partite', conto:'vittorie', n:15, premio:750 },
+  { id:'v4', nome:'Dinastia', testo:'Vinci 60 partite', conto:'vittorie', n:60, premio:2500 },
+  { id:'stg5', nome:'Giramondo', testo:'Vinci in cinque stage diversi', conto:'stageVinti', n:5, premio:2000 },
+  { id:'stg6', nome:'Fuori dal mondo', testo:'Vinci in tutti e sei gli stage', conto:'stageVinti', n:6, premio:4000 },
+  { id:'cat1', nome:'Promozione', testo:'Conquista 4 categorie in totale', conto:'categorie', n:4, premio:300 },
+  { id:'cat2', nome:'Scalata', testo:'Conquista 12 categorie in totale', conto:'categorie', n:12, premio:1500 },
+  { id:'cat3', nome:'Vetta', testo:'Conquista 22 categorie in totale', conto:'categorie', n:22, premio:4500 },
+  { id:'leg', nome:'Leggenda', testo:'Vinci uno stage in categoria Leggenda', conto:'catMax', n:6, premio:3000 },
+  { id:'pv1', nome:'Turnover', testo:'Vinci con 5 giocatori diversi', conto:'persVinti', n:5, premio:750 },
+  { id:'pv2', nome:'Rosa lunga', testo:'Vinci con 12 giocatori diversi', conto:'persVinti', n:12, premio:4000 },
+  { id:'liv1', nome:'In forma', testo:'Arriva al livello 40 in una partita', conto:'livello', n:40, premio:200 },
+  { id:'liv2', nome:'Fuori scala', testo:'Arriva al livello 55 in una partita', conto:'livello', n:55, premio:1250 },
+  { id:'evp1', nome:'Doppia evoluzione', testo:'Evolvi 2 armi nella stessa partita', conto:'evoPartita', n:2, premio:300 },
+  { id:'evp2', nome:'Arsenale completo', testo:'Evolvi 4 armi nella stessa partita', conto:'evoPartita', n:4, premio:2500 },
+  { id:'imp', nome:'Imprendibile', testo:'Vinci subendo meno di 120 danni', conto:'pulita', n:1, premio:1500 },
+  { id:'ess', nome:'Essenziale', testo:'Vinci con al massimo due armi', conto:'essenziale', n:1, premio:1500 },
+  { id:'dan', nome:'Uragano', testo:'Fai 5 milioni di danni in una partita', conto:'dannoPartita', n:5000000, premio:1250 },
+  { id:'bon1', nome:'Raccattapalle', testo:'Usa 25 oggetti speciali', conto:'oggetti', n:25, premio:150 },
+  { id:'bon2', nome:'Magazziniere', testo:'Usa 150 oggetti speciali', conto:'oggetti', n:150, premio:1250 },
+  { id:'pet', nome:'Gran finale', testo:'Colpisci 60 nemici con un solo petardo', conto:'petardo', n:60, premio:500 },
+  { id:'all1', nome:'Preparazione', testo:'Compra 30 livelli di allenamento', conto:'allenamento', n:30, premio:400 },
+  { id:'all2', nome:'Doppia seduta', testo:'Compra 75 livelli di allenamento', conto:'allenamento', n:75, premio:1500 },
+  { id:'all3', nome:'Macchina perfetta', testo:'Compra tutti i 120 livelli di allenamento', conto:'allenamento', n:120, premio:5000 },
+  { id:'gua1', nome:'Sponsor', testo:'Guadagna 10.000 monete giocando', conto:'guadagno', n:10000, premio:250 },
+  { id:'gua2', nome:'Diritti televisivi', testo:'Guadagna 100.000 monete giocando', conto:'guadagno', n:100000, premio:2500 },
+  { id:'sf1', nome:'Appuntamento fisso', testo:'Vinci 3 sfide del giorno', conto:'sfide', n:3, premio:400 },
+  { id:'sf2', nome:'Mai un giorno di riposo', testo:'Vinci 20 sfide del giorno', conto:'sfide', n:20, premio:2000 },
+  { id:'sf3', nome:'Calendario pieno', testo:'Vinci 60 sfide del giorno', conto:'sfide', n:60, premio:5000 },
+  { id:'ban1', nome:'Vandalo', testo:'Rompi 100 bandierine', conto:'bandierine', n:100, premio:200 },
+  { id:'ban2', nome:'Terra bruciata', testo:'Rompi 1.000 bandierine', conto:'bandierine', n:1000, premio:1500 },
+  { id:'gio1', nome:'Gavetta', testo:'Porta un giocatore al livello 5', conto:'livG', n:5, premio:150 },
+  { id:'gio2', nome:'Specialista', testo:'Porta un giocatore al livello 10', conto:'livG', n:10, premio:500 },
+  { id:'gio3', nome:'Maestro', testo:'Porta un giocatore al livello 15', conto:'livG', n:15, premio:1500 },
+  { id:'gio4', nome:'Spogliatoio di talenti', testo:'Porta 8 giocatori al livello 10', conto:'livG10', n:8, premio:4000 },
+  { id:'min1', nome:'Abbonato', testo:'Gioca per 5 ore in totale', conto:'minuti', n:300, premio:400 },
+  { id:'min2', nome:'Una vita allo stadio', testo:'Gioca per 30 ore in totale', conto:'minuti', n:1800, premio:2500 },
+  { id:'rig2', nome:'Cecchino', testo:'Segna 25 rigori', conto:'rigori', n:25, premio:750 },
+  { id:'corr2', nome:'Mani pulite', testo:'Ferma 25 arbitri corrotti', conto:'corrotti', n:25, premio:750 },
+  { id:'cane2', nome:'Canile comunale', testo:'Accarezza 40 cani', conto:'cani', n:40, premio:750 },
+  { id:'coop3', nome:'Squadra vera', testo:'Vinci 10 partite con gli amici', conto:'vinteInsieme', n:10, premio:1250 },
+  { id:'coop4', nome:'Barelliere', testo:'Rialza 40 compagni', conto:'rialzi', n:40, premio:1250 },
+  { id:'rap1', nome:'Tre minuti ancora', testo:'Arriva vivo alla fine di un Recupero', conto:'rapide', n:1, premio:150 },
+  { id:'rap2', nome:'Zona Cesarini', testo:'Batti il boss in 10 Recuperi', conto:'rapideBoss', n:10, premio:1000 },
+  { id:'rap3', nome:'Capocannoniere', testo:'Fai 350.000 punti in un Recupero', conto:'puntiRapida', n:350000, premio:1500 },
+  { id:'mer1', nome:'Primo ingaggio', testo:'Apri un pacchetto al Calciomercato', conto:'pacchetti', n:1, premio:100 },
+  { id:'mer2', nome:'Direttore sportivo', testo:'Trova 10 giocatori al Calciomercato', conto:'ingaggi', n:10, premio:750 },
+  { id:'mer3', nome:'Re del mercato', testo:'Trova 20 giocatori al Calciomercato', conto:'ingaggi', n:20, premio:2500 },
+  { id:'mer4', nome:'Colpo di mercato', testo:'Trova una Leggenda', conto:'leggende', n:1, premio:1000 },
 ];
 
 /* =====================================================================
@@ -1162,9 +1166,11 @@ SP.cassa=dis(44,36,r=>{r(2,2,40,32,'#c98242');r(2,2,40,4,'#e0a368');r(2,30,40,4,
 SP.meteora=dis(44,44,r=>{r.disco(22,22,18,'#ff7a1a');r.disco(22,24,14,'#7a5a4a');r.disco(17,20,4,'#5c4238');r.disco(27,28,3,'#5c4238');r(20,2,5,6,'#ffd23f')},INK);
 SP.fumo=dis(13,13,r=>{r.disco(6,6,5,'#ff4a3a');r.disco(6,6,3,'#ffd23f')},INK);
 SP.band=[['#e5352f','#a81e24'],['#ffd23f','#d99a17'],['#3aa7e0','#1f74b0']].map(([a,b])=>[0,1].map(f=>dis(17,24,r=>{r(3,2,2,20,'#f4f4f4');r(4,2,1,20,'#b9bcc8');r(5,3+f,5,7,a);r(10,3+(1-f),4,7,a);r(5,8+f,5,2,b);r(10,8+(1-f),4,2,b);r(1,20,6,2,'#6b4a2a')},INK)));
+SP.bandOro=[0,1].map(f=>dis(21,30,r=>{r(3,2,3,25,'#ffe98a');r(5,2,1,25,'#d99a17');r(6,3+f,7,10,'#ffd23f');r(13,3+(1-f),5,10,'#ffd23f');r(6,11+f,7,2,'#d99a17');r(13,11+(1-f),5,2,'#d99a17');r(8,5+f,3,3,'#fff7c8');r(1,26,7,2,'#6b4a2a')},INK));
+SP.botola=[0,1].map(a=>dis(42,32,r=>{r(1,3,40,28,'#6b6f80');r(3,5,36,24,a?'#120f24':'#8a4f24');if(a){r(13,7,2,22,'#c98242');r(27,7,2,22,'#c98242');for(let y=9;y<29;y+=5)r(13,y,16,2,'#e0a45c');r(3,5,36,2,'#ffd23f')}else{for(let x=3;x<39;x+=9)r(x+8,5,1,24,'#5e3416');r(3,9,36,3,'#8b8b99');r(3,22,36,3,'#8b8b99');r(17,13,8,8,'#ffd23f');r(18,10,6,3,'#b87a10');r(20,16,2,3,INK)}},INK));
 SP.stella=[['#4fd2ff','#fff'],['#7dff6a','#fff'],['#ff6ac8','#fff']].map(([a,b],i)=>dis(9+i*2,9+i*2,r=>{const c=4+i,q=3+i;for(let y=-q;y<=q;y++){const w=q-Math.abs(y);r(c-w,c+y,w*2+1,1,a)}r(c-1,c-1,2,2,b)},INK));
 SP.moneta=[0,1,2].map(i=>dis(11,11,r=>{const w=[4,3,1][i];for(let y=-4;y<=4;y++){const q=Math.round(Math.sqrt(18-y*y)*w/4);r(5-q,5+y,q*2+1,1,'#ffd23f')}if(i<2)r(5-(i?0:1),3,i?1:2,5,'#b87a10')},INK));
-SP.arancia=IC.arancia;SP.forziere=dis(24,22,(r,g)=>{g.translate(3,2);ICONE.forziere(r)},INK);SP.calamita=IC.raggio;SP.figurina=IC.figurina;
+SP.arancia=IC.arancia;SP.forziere=dis(24,22,(r,g)=>{g.translate(3,2);ICONE.forziere(r)},INK);SP.forzOro=(()=>{const c=tela(SP.forziere.width,SP.forziere.height),g=c.getContext('2d');g.drawImage(SP.forziere,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(255,210,63,.55)';g.fillRect(0,0,c.width,c.height);return c})();SP.calamita=IC.raggio;SP.figurina=IC.figurina;
 SP.freccia=dis(17,17,r=>{for(let i=0;i<8;i++)r(4+i,8-(7-i),1,(7-i)*2+1,'#ffd23f');r(1,6,4,5,'#ffd23f')},INK);
 SP.frecciaR=dis(17,17,r=>{for(let i=0;i<8;i++)r(4+i,8-(7-i),1,(7-i)*2+1,'#fff');r(1,6,4,5,'#fff')},'#a8642c');
 SP.asta=dis(26,11,r=>{r(1,5,23,1,'#fff');r(1,6,23,1,'#c4c6d2');r(14,1,9,4,'#e5352f');r(14,1,9,2,'#ff7a1a')},INK);
@@ -1529,7 +1535,7 @@ const stelleDi=id=>COPIE.filter(n=>(S.copie[id]||0)>=n).length,lookDi=id=>S.look
 // maglia alternativa con una stella, dorata con tre
 function aspettoLook(p){if(!p.camp)return{};const k=lookDi(p.id).k,a=p.base?p.base.aspetto:p.aspetto,n=stelleDi(p.id);return k===2&&n>=3?{maglia:'#ffd23f',maglia2:'#fff7c0',pantaloni:'#c98242',calze:'#ffd23f',scarpe:'#ffffff'}:k===1&&n>=1?{maglia:a.maglia2,maglia2:a.maglia,pantaloni:a.maglia,calze:a.maglia2}:{}}
 const rosaDi=c=>PERSONAGGI.filter(p=>p.camp===c);
-function benvenutoMercato(){if(S.mercato)return;S.mercato=true;S.big+=BIGLIETTI.benvenuto+Math.min(15,S.obFatti.length>>1)} // chi giocava già parte con qualche biglietto in più
+function benvenutoMercato(){if(S.mercato)return;S.mercato=true;S.big+=BIGLIETTI.benvenuto+Math.min(5,S.obFatti.length>>2)} // chi giocava già parte con qualche biglietto in più
 function pesca(c,dado=Math.random){const n=(S.digiuno[c]||0)+1;let r=0;if(n>=GARANZIA)r=3;else{let v=dado();for(r=0;r<3&&(v-=RARITA[r].p)>=0;r++);}
   S.digiuno[c]=r===3?0:n;const L=rosaDi(c).filter(p=>p.rar===r),p=L[Math.min(L.length-1,dado()*L.length|0)],prima=stelleDi(p.id),q=S.copie[p.id]=(S.copie[p.id]||0)+1,o={p,nuovo:q===1,stella:stelleDi(p.id)>prima?stelleDi(p.id):0,reso:false};
   if(q===1)S.pers.push(p.id);if(q>COPIE[2]&&++S.scarti>=SCARTI){S.scarti=0;S.big++;o.reso=true}
@@ -1542,7 +1548,8 @@ function biglietti(p,x,y){const n=Math.floor(p)+(Math.random()<p%1?1:0);if(!n)re
 const armaPartenza=P=>S.armaIn&&mioLiv()>=20&&armaDisponibile(S.armaIn)?S.armaIn:P.arma;
 function conta(k,v=1,massimo=false){const c=S.conti,p=c[k]||0,n=massimo?Math.max(p,Math.floor(v)):p+v;if(n===p)return;c[k]=n;
   for(const o of OBIETTIVI)if(o.conto===k&&n>=o.n&&!S.obFatti.includes(o.id)){S.obFatti.push(o.id);S.daRis.push(o.id);traguardo(o)}salva()}
-function riscuotiOb(id){const i=S.daRis.indexOf(id),o=OBIETTIVI.find(o=>o.id===id);if(i<0||!o)return 0;S.daRis.splice(i,1);S.monete+=o.premio;S.big+=BIGLIETTI.obiettivo;salva(true);return o.premio}
+const bigOb=o=>o.premio>=BIGLIETTI.obiettivoDa?BIGLIETTI.obiettivo:0;
+function riscuotiOb(id){const i=S.daRis.indexOf(id),o=OBIETTIVI.find(o=>o.id===id);if(i<0||!o)return 0;S.daRis.splice(i,1);S.monete+=o.premio;S.big+=bigOb(o);salva(true);return o.premio}
 const contaStelle=()=>{const v=Object.values(S.stelle);conta('categorie',v.reduce((a,b)=>a+b,0),true);conta('catMax',Math.max(0,...v),true)};
 function allineaObiettivi(){contaStelle();conta('persVinti',S.pv.length,true);conta('allenamento',Object.values(S.negozio).reduce((a,b)=>a+b,0),true);conta('evo',S.evo.length,true);conta('figurine',S.fig.length,true);conta('stageVinti',STAGE.filter(s=>S.vittorie[s.id]).length,true);conta('vittorie',Object.values(S.vittorie).reduce((a,b)=>a+b,0),true);conta('tempo',Math.max(0,...Object.values(S.record)),true)}
 
@@ -1681,7 +1688,7 @@ function mioKo(){R.conto.ko++;R.abN++;if(!R.rapida)return;punti(10);if(++R.serie
 function elimina(e){if(e.morto)return;e.morto=true;if(R.osp){R.uccisi.set(e.id,R.t+2.5);if(e.premiato)return}R.ko++;conta('ko');if(e.boss)conta('boss');if(e.tipo==='arbitro')conta('arbitri');R.battuti[e.tipo]=(R.battuti[e.tipo]||0)+1;R.carica+=1/(70+ot()*.35);if(R.buff&&R.buff.k==='pressing')cura(.6,false);suona('ko');const n=e.boss?26:5;for(let i=0;i<n;i++)particella(e.x,e.y-8,scegli([e.n.aspetto.maglia,'#ffffff',e.n.aspetto.pantaloni]),e.boss?120:70);
   if(e.boss){if(e.boss<2){punti(400);biglietti(R.rapida?BIGLIETTI.miniRapida:BIGLIETTI.mini,e.x,e.y)}R.scossa=.6;vibra([80,40,160]);
     if(e.boss>1){R.boss=null;vinci(e);return}
-    R.ogg.push({k:'forziere',x:e.x,y:e.y,t:0});for(let i=0;i<14;i++)gemma(e.x+rnd(-26,26),e.y+rnd(-22,22),5);for(let i=0;i<MONETE.mini;i++)moneta(e.x+rnd(-24,24),e.y+rnd(-20,20),4);R.ogg.push({k:'calamita',x:e.x+22,y:e.y+10,t:0});
+    if(e.guardia&&R.botola)R.botola.stato='vuota';R.ogg.push({k:'forziere',x:e.x,y:e.y,t:0,oro:e.guardia?1:0});for(let i=0;i<14;i++)gemma(e.x+rnd(-26,26),e.y+rnd(-22,22),5);for(let i=0;i<MONETE.mini;i++)moneta(e.x+rnd(-24,24),e.y+rnd(-20,20),4);R.ogg.push({k:'calamita',x:e.x+22,y:e.y+10,t:0});
     if(R.boss===e)R.boss=R.nem.find(q=>q.boss&&!q.morto)||null;if(!R.vistoF){R.vistoF=true;annuncio('Forziere!','Toccalo per aprirlo')}return}
   cade(e);
   if(e.tipo==='corrotto'){conta('corrotti');for(let i=0;i<MONETE.corrotto;i++)moneta(e.x+rnd(-30,30),e.y+rnd(-24,24),5);for(let i=0;i<8;i++)gemma(e.x+rnd(-26,26),e.y+rnd(-20,20),5);if(!R.osp&&R.ev&&R.ev.k==='corrotto')chiudiEvento(1);return}
@@ -1892,14 +1899,28 @@ function spargi(){const g=R.sorte,B=R.T.bordi,terra=R.ogg.filter(o=>o.b);let tot
 // bandierine: si rompono colpendole con qualsiasi arma, o passandoci sopra. In compagnia ognuno rompe le sue
 function piantaBandierina(inizio){const g=R.sorteB,B=R.T.bordi;for(let i=0;i<30;i++){const x=B.s+30+g()*(R.T.w-B.s-B.d-60),y=B.a+30+g()*(R.T.h-B.a-B.b-60);
   if(!libero(x,y,14)||R.band.some(o=>Math.hypot(o.x-x,o.y-y)<150)||(inizio?Math.hypot(x-R.x,y-R.y)<90:Math.abs(x-R.cx)<V.w/2+20&&Math.abs(y-R.cy)<V.h/2+20))continue;R.band.push({x,y,c:g()*3|0});return}}
+// un punto libero lontano dal centro, uguale per tutti in compagnia
+function puntoLontano(g){const T=R.T,B=T.bordi;let m=null,mq=-1;for(let i=0;i<90;i++){const x=B.s+50+g()*(T.w-B.s-B.d-100),y=B.a+50+g()*(T.h-B.a-B.b-100),q=Math.hypot(x-T.w/2,y-T.h/2);if(!libero(x,y,24)||!libero(x,y-14,24))continue;if(q>560)return{x,y};if(q>mq){mq=q;m={x,y}}}return m||{x:T.w/2,y:T.h/2-200}}
+function dove(o){const a=Math.atan2(o.y-R.T.h/2,o.x-R.T.w/2);return['est','sud-est','sud','sud-ovest','ovest','nord-ovest','nord','nord-est'][(Math.round(a/(TAU/8))+8)%8]}
+const nomeBotola=()=>BOTOLA.nomi[R.T.id]||'Botola';
+function passoBotola(){const o=R.botola;if(!o||R.giu||R.fine)return;const d=Math.hypot(o.x-R.x,o.y-R.y);
+  if(o.stato==='chiusa'){if(d<26&&!o.detto){o.detto=true;const n=BOTOLA.n-R.rotte;annuncio(nomeBotola(),n>1?`È chiusa: rompi altre ${n} bandierine`:'È chiusa: rompi un\'altra bandierina')}else if(d>90)o.detto=false}
+  else if(o.stato==='aperta'&&d<20&&!R.finale){o.stato='attesa';suona('scoppio');vibra([40,40,90]);if(!R.osp)svegliaGuardiano()}
+  if(!R.osp&&R.rete&&o.stato!=='guardia'&&o.stato!=='vuota'&&[...amici.values()].some(a=>a.botola&&!a.perso))svegliaGuardiano()}
+function svegliaGuardiano(){const o=R.botola;if(R.finale||o.stato==='guardia'||o.stato==='vuota')return;o.stato='guardia';
+  const e=creaNemico(R.T.miniboss[1],o.x,o.y-4,1);e.guardia=true;e.hp=e.mx*=BOTOLA.vita*(.8+ot()/600);if(!R.boss)R.boss=e;for(let i=0;i<18;i++)particella(o.x,o.y,i%2?'#ffd23f':'#e8dcc0',130);R.scossa=.5;avvisa('Il guardiano!','Battilo: ha il forziere d\'oro');suona('boss')}
 function colpita(o){const v=(x,y,r)=>(x-o.x)**2+(y-o.y+8)**2<r*r;
   return v(R.x,R.y-8,15)||R.tiri.some(t=>v(t.x,t.y,(t.r||6)+9))||R.scivoli.some(t=>v(t.px,t.py-8,t.lar))||R.onde.some(t=>t.att<=0&&v(R.x,R.y,t.r))||R.nubi.some(t=>v(t.x,t.y-8,t.r))||R.bombe.some(t=>t.T-t.t<.06&&v(t.x,t.y-8,t.r))||R.getti.some(t=>v(R.x,R.y,t.R*.8))||R.armi.some(w=>w.m&&w.m.some(m=>v(m.x,m.y,w.evo?34:20))||w.pos&&(w.evo||w.attivi>0)&&w.pos.some(p=>v(p[0],p[1],18)))}
-function rompi(o){for(let i=0;i<9;i++)particella(o.x,o.y-9,i%2?'#ffffff':['#e5352f','#ffd23f','#3aa7e0'][o.c],80);suona('carta');conta('bandierine');
+function rompi(o){for(let i=0;i<9;i++)particella(o.x,o.y-9,i%2?'#ffffff':['#e5352f','#ffd23f','#3aa7e0'][o.c],80);suona('carta');conta('bandierine');R.rotte++;
+  if(R.botola&&R.rotte===BOTOLA.n&&R.botola.stato==='chiusa'){R.botola.stato='aperta';annuncio('Si è aperta una botola!',`${nomeBotola()}: cercala a ${dove(R.botola)}`);suona('tesoro');vibra([30,30,60])}
+  if(o.oro){coriandoli(24);biglietti(BIGLIETTI.oro,o.x,o.y);R.part.push({anello:1,x:o.x,y:o.y,r:6,R:60,t:.4,T:.4,c:'#ffd23f'});return}
   const W=BANDIERINE.dentro;let q=Math.random()*Object.values(W).reduce((a,b)=>a+b),k='moneta';for(const z in W)if((q-=W[z])<0){k=z;break}
   if(k==='bonus'){const T=Object.keys(BONUS);let s=Math.random()*T.reduce((a,z)=>a+BONUS[z].peso,0),id=T[0];for(const z of T)if((s-=BONUS[z].peso)<0){id=z;break}R.ogg.push({k:id,x:o.x,y:o.y,t:0,b:1});suona('tesoro')}
   else if(k==='arancia')R.ogg.push({k:'arancia',x:o.x,y:o.y,t:0});else moneta(o.x,o.y,k==='monete'?5:1)}
-function passoBandierine(dt){if(!R.band){R.band=[];R.sorteB=casuale((R.rete&&rete?rete.run:Math.random()*1e9|0)^0x2c1b3c6d);for(let i=0;i<BANDIERINE.n;i++)piantaBandierina(true);R.tBand=BANDIERINE.ogni}
-  if((R.tBand-=dt)<=0){R.tBand=BANDIERINE.ogni;if(R.band.length<BANDIERINE.n)piantaBandierina()}
+function passoBandierine(dt){if(!R.band){R.band=[];R.rotte=0;R.sorteO=casuale((R.rete&&rete?rete.run:Math.random()*1e9|0)^0x71f3a9b5);if(!R.rapida)R.botola={...puntoLontano(R.sorteO),stato:'chiusa'};R.sorteB=casuale((R.rete&&rete?rete.run:Math.random()*1e9|0)^0x2c1b3c6d);for(let i=0;i<BANDIERINE.n;i++)piantaBandierina(true);R.tBand=BANDIERINE.ogni}
+  if((R.tBand-=dt)<=0){R.tBand=BANDIERINE.ogni;if(R.band.filter(o=>!o.oro).length<BANDIERINE.n)piantaBandierina()}
+  if(!R.rapida&&!R.dorata&&R.t>=BOTOLA.oro){R.dorata={...puntoLontano(R.sorteO),c:1,oro:1};R.band.push(R.dorata);annuncio('Bandierina dorata!',`È spuntata a ${dove(R.dorata)}: dentro c'è un biglietto`);suona('indizio')}
+  passoBotola();
   if(R.giu)return;for(let i=R.band.length-1;i>=0;i--){const o=R.band[i];if(Math.abs(o.x-R.cx)<V.w/2+10&&Math.abs(o.y-R.cy)<V.h/2+14&&colpita(o)){R.band.splice(i,1);rompi(o)}}}
 function passoLavagna(){const i=Math.floor((R.t-20)/30);if(R.fine||R.t<20||i<R.nLav||i>4)return;R.nLav=i+1;
   if(!R.lavagne){const g=casuale((R.rete&&rete?rete.run:Math.random()*1e9|0)^0x1b873593);R.lavagne=LAVAGNA.map(l=>[g(),l]).sort((a,b)=>a[0]-b[0]).map(q=>q[1])}
@@ -1948,7 +1969,7 @@ function muoviTiri(dt){const L=R.tiri;for(let i=L.length-1;i>=0;i--){const o=L[i
 function raccogli(dt){fondi(dt);const L=R.ogg,rg=R.s.raggio;let ng=0;for(let i=L.length-1;i>=0;i--){const o=L[i];o.t+=dt;if(o.k==='xp')ng++;const dx=R.x-o.x,dy=R.y-6-o.y,d=Math.hypot(dx,dy)||1;
     if(o.k==='xp'||o.k==='moneta'||o.k==='arancia'){if(!o.tira&&d<rg)o.tira=60;if(o.tira){o.tira=Math.min(420,o.tira+dt*620);o.x+=dx/d*Math.min(d,o.tira*dt);o.y+=dy/d*Math.min(d,o.tira*dt)}}
     if(d<(o.k==='forziere'||o.b?18:11)){let via=true;switch(o.k){case'xp':R.xp+=o.v*(pioggia()?2:1)*(R.rapida?RAPIDA.xp:1);o.via=true;catenaXp=R.t-tXp<.45&&R.t>=tXp?Math.min(16,catenaXp+1):0;tXp=R.t;suona('xp');break;case'moneta':incassa(o.v);suona('moneta');break;case'arancia':cura(25);suona('carta');break;
-        case'calamita':for(const q of L)if(q.k==='xp'||q.k==='moneta')q.tira=q.tira||120;suona('tesoro');break;case'forziere':if(R.forziere)via=false;else R.forziere=true;break;default:if(BONUS[o.k])prendiBonus(o.k)}
+        case'calamita':for(const q of L)if(q.k==='xp'||q.k==='moneta')q.tira=q.tira||120;suona('tesoro');break;case'forziere':if(R.forziere)via=false;else{R.forziere=true;R.tesoro=!!o.oro}break;default:if(BONUS[o.k])prendiBonus(o.k)}
       if(via)L[i]=L[L.length-1],L.pop()}}
   R.nGem=ng;
   for(let i=R.fig.length-1;i>=0;i--){const f=R.fig[i];if(Math.hypot(f.x-R.x,f.y-R.y)<20){R.fig.splice(i,1);S.fig.push(f.id);R.trovate.push(f);conta('figurine',S.fig.length,true);if(f.personaggio&&!S.pers.includes(f.personaggio))S.pers.push(f.personaggio);if(f.monete){R.monete+=f.monete;S.monete+=f.monete}
@@ -2023,7 +2044,8 @@ function prendi(o){if(o.k==='tattica'){R.armi[0].liv=Math.max(3,R.armi[0].liv);f
   else if(o.k==='pot'){const p=R.pot.find(p=>p.id===o.id);if(p)p.liv=o.liv;else R.pot.push({id:o.id,liv:o.liv})}
   else if(o.k==='monete')incassa(MONETE.carta);else if(o.k==='boato'){lampo('#ffffff',.3);for(const e of nemiciVicini(R.x,R.y,999,999))ferisci(e,120*(1+ot()/200),R.armi[0].id)}else cura(R.s.vita*.35);statistiche()}
 function contenutoForziere(){
-  const n=Math.random()<.12*R.s.fortuna?3:Math.random()<.35*R.s.fortuna?2:1,v=[];for(let i=0;i<n;i++){const c=[...R.armi.filter(w=>!w.evo&&w.liv<MAXL&&!troppoAvanti(w)).map(w=>({k:'arma',id:w.id,liv:w.liv+1})),...R.pot.filter(p=>p.liv<5&&!troppoAvanti(p)).map(p=>({k:'pot',id:p.id,liv:p.liv+1}))];if(!c.length)break;const o=scegli(c);prendi(o);v.push(o)}
+  const oro=R.tesoro;R.tesoro=false;if(oro){cura(R.s.vita);incassa(BOTOLA.monete)}
+  const n=oro?BOTOLA.carte:Math.random()<.12*R.s.fortuna?3:Math.random()<.35*R.s.fortuna?2:1,v=[];for(let i=0;i<n;i++){const c=[...R.armi.filter(w=>!w.evo&&w.liv<MAXL&&!troppoAvanti(w)).map(w=>({k:'arma',id:w.id,liv:w.liv+1})),...R.pot.filter(p=>p.liv<5&&!troppoAvanti(p)).map(p=>({k:'pot',id:p.id,liv:p.liv+1}))];if(!c.length)break;const nuovi=c.filter(x=>!v.some(y=>y.id===x.id)),o=scegli(oro&&nuovi.length?nuovi:c);prendi(o);v.push(o)}
   incassa(MONETE.forziere);return v}
 
 /* =====================================================================
@@ -2207,7 +2229,7 @@ function leggiAmico(p){const d=p.presence;let a=amici.get(p.peer);
     if(Array.isArray(d.io)){const o=d.io;a.nx=intero(o[0],0,4000);a.ny=intero(o[1],0,4000);a.vx=intero(o[2],-400,400,0);a.vy=intero(o[3],-400,400,0);const f=intero(o[4],0,255);a.verso=f&1?1:-1;a.mosso=!!(f&2);a.giu=!!(f&4);a.prot=!!(f&8);a.hp=intero(o[5],0,100)/100;a.liv=intero(o[6],1,999);a.w=intero(o[7],100,900,210);a.h=intero(o[8],100,900,420);a.soccorso=intero(o[9],0,100)/100;a.eta=0;
       if(!a.piazzato||Math.hypot(a.nx-a.x,a.ny-a.y)>130){a.x=a.nx;a.y=a.ny;a.piazzato=true}}
     a.vis=leggiVisibili(d.vi);a.dIn=d.ep===rete.ep?d.d:undefined} // danni destinati a un capo precedente: non valgono più
-  a.pausa=d.p===1;a.cerca=d.cp===1;leggiSosta(d.pa);leggiNumeri(d,a);
+  a.pausa=d.p===1;a.cerca=d.cp===1;a.botola=d.bt===1;leggiSosta(d.pa);leggiNumeri(d,a);
   if(d.h===1){const ep=intero(d.ep,0,1e6);if(rete.capo){if(ep>rete.ep||ep===rete.ep&&rete.mioId&&p.peer<rete.mioId)cediGuida(p.peer,ep)}else if(p.peer===rete.capoId)rete.ep=ep;else if(ep>rete.ep||!amici.has(rete.capoId)){rete.capoId=p.peer;rete.ep=ep;rete.ultimo=-1;rete.via=0;if(R&&R.osp){R.colpi.clear();R.uccisi.clear();R.avvN=undefined}}}
   a.capo=rete.capoId===p.peer;if(FUORI&&a.capo&&!rete.capo&&!R)prendiRosa(d.rosa);if(!rete.capo&&p.peer===rete.capoId)leggiCapo(d,a)}
 
@@ -2228,7 +2250,7 @@ function leggiCapo(d){const run=intero(d.run,0,1e9,0);rete.stage=STAGE.some(s=>s
     const sx=x-e.nx,sy=y-e.ny;if(Math.hypot(x-e.x,y-e.y)>90){e.x=x;e.y=y;e.vx=e.vy=0}else{e.vx=sx/dt;e.vy=sy/dt}e.nx=x;e.ny=y;e.eta=0;e.segno=segno;
     const c=R.colpi.get(id);let att=0;if(c){let fatto=0;for(const [n,q] of c.h)if(n<=ack)fatto=q;att=c.tot-fatto}e.hp=Math.max(1,hp-att);
     if(tf&32)e.stord=Math.max(e.stord,.15);if(tf&64)e.lento=Math.max(e.lento,.2);e.fase=tf&128?'prepara':'segue'}
-  if(Array.isArray(d.b))for(const b of d.b.slice(0,4)){if(!Array.isArray(b))continue;const e=R.nem.find(q=>q.id===b[0]&&q.boss);if(e){e.mx=intero(b[1],1,1e7,e.mx);e.ax=intero(b[2],-100,100,0)/100;e.ay=intero(b[3],-100,100,0)/100;e.mossa=b[4]&1?'carica':'';if(b[4]&2)e.fase='carica'}}
+  if(Array.isArray(d.b))for(const b of d.b.slice(0,4)){if(!Array.isArray(b))continue;const e=R.nem.find(q=>q.id===b[0]&&q.boss);if(e){e.mx=intero(b[1],1,1e7,e.mx);e.ax=intero(b[2],-100,100,0)/100;e.ay=intero(b[3],-100,100,0)/100;e.mossa=b[4]&1?'carica':'';if(b[4]&2)e.fase='carica';if(b[4]&4&&!e.guardia){e.guardia=true;if(R.botola)R.botola.stato='guardia'}}}
   for(const e of [...R.nem])if(!e.morto&&e.segno!==segno){if(R.fine)break;if(e.tipo==='corrotto'&&R.ev&&R.ev.esito===2)e.morto=true;else elimina(e)}
   const O=new Lente(d.o);R.vistiO=R.vistiO||new Set();while(O.n>=10){const id=O.w(),x=O.w(),y=O.w(),vx=O.s8(),vy=O.s8(),sp=LANCI[O.b()],dn=O.b();if(!sp||R.vistiO.has(id))continue;R.vistiO.add(id);R.ostili.push({id,x,y,vx,vy,sp,d:dn,t:4.7,a:rnd(4)})}if(R.vistiO.size>900)R.vistiO.clear();
   if(Array.isArray(d.z)){R.vistiZ=R.vistiZ||new Set();for(const z of d.z.slice(0,12)){if(!Array.isArray(z)||R.vistiZ.has(z[0]))continue;R.vistiZ.add(z[0]);R.zone.push({id:z[0],x:intero(z[1],0,4000),y:intero(z[2],0,4000),r:intero(z[3],5,200),att:Math.max(.01,intero(z[4],0,500)/100),A:intero(z[5],1,500)/100,dur:intero(z[6],0,900)/100,d:intero(z[7],0,200),k:ZONE[z[8]]||'fumo',t:0})}}
@@ -2276,11 +2298,11 @@ function visibili(){const p=new Penna(),max=40;let n=0;const u=(k,x,y,a,b)=>{if(
   for(const o of R.tiri)u(o.k==='palla'&&o.scoppio?6:TIRI.indexOf(o.k),o.x,o.y,s(o.vx),s(o.vy));return p.testo()}
 function leggiVisibili(t){const L=new Lente(t),v=[];while(L.n>=7&&v.length<40)v.push({k:L.b(),x:L.w(),y:L.w(),a:L.b(),b:L.b()});return v}
 function statoGioco(){const n=++rete.n,m=R.mosso&&!R.giu,o={n,io:[Math.round(R.x),Math.round(R.y),m?Math.round(ing.x*R.s.vel):0,m?Math.round(ing.y*R.s.vel):0,(R.verso>0?1:0)|(m?2:0)|(R.giu?4:0)|(nascosto()&&!R.giu?8:0),Math.ceil(R.hp/R.s.vita*100),R.liv,V.w,V.h,Math.round(R.soccorso*100)],vi:visibili()};
-  o.h=rete.capo?1:0;o.ep=rete.ep;o.p=document.hidden?1:0;o.pa=[rete.pa.n,rete.pa.on?1:0,rete.pa.da];o.cp=cercaForziere()?1:0;o.s=[rete.run,R.gett,...mieiNumeri()];
+  o.h=rete.capo?1:0;o.ep=rete.ep;o.p=document.hidden?1:0;o.pa=[rete.pa.n,rete.pa.on?1:0,rete.pa.da];o.cp=cercaForziere()?1:0;o.bt=R.botola&&R.botola.stato==='attesa'?1:0;o.s=[rete.run,R.gett,...mieiNumeri()];
   if(rete.capo){o.st=R.esito==='vittoria'?'V':R.esito==='sconfitta'?'S':'g';o.run=rete.run;o.stage=R.T.id;o.cat=R.cat;o.mod=R.rapida?'rapida':'';o.t=Math.round(R.t*100)/100;const e=new Penna();for(const q of R.nem){if(q.morto)continue;const i=TIPI.indexOf(q.boss?q.tipo:q.tipo+(q.tipo==='ultras'?q.posto:SP.n[q.tipo].indexOf(q.sp)));e.w(q.id&65535).b(i|(q.stord>0?32:0)|(q.lento>0?64:0)|(q.fase==='prepara'?128:0)).w(q.x).w(q.y).w(Math.ceil(q.hp/2))}o.e=e.testo();
     const l=new Penna();let k=0;for(let i=R.ostili.length-1;i>=0&&k<45;i--){const q=R.ostili[i];if(q.t>4.1){l.w(q.id&65535).w(q.x).w(q.y).s(q.vx).s(q.vy).b(Math.max(0,LANCI.indexOf(q.sp))).b(Math.min(255,q.d));k++}}o.o=l.testo();
     o.z=R.zone.slice(-12).filter(z=>z.att>0).map(z=>[z.id,Math.round(z.x),Math.round(z.y),Math.round(z.r),Math.round(z.att*100),Math.round(z.A*100),Math.round(z.dur*100),Math.round(z.d),ZONE.indexOf(z.k)]);
-    o.b=R.nem.filter(q=>q.boss&&!q.morto).map(q=>[q.id&65535,Math.round(q.mx),Math.round((q.ax||0)*100),Math.round((q.ay||0)*100),(q.mossa==='carica'?1:0)|(q.fase==='carica'?2:0)]);if(R.ev){const v=R.ev;o.q=[v.id,EV.indexOf(v.k),Math.round(v.t*10),v.esito,v.bx,v.by,v.vx,v.vy,v.gx,v.gy,v.fase*100].map(x=>Math.round(x||0))}o.a=R.avv;o.k={};for(const a of amici.values())o.k[a.id]=a.ack}
+    o.b=R.nem.filter(q=>q.boss&&!q.morto).map(q=>[q.id&65535,Math.round(q.mx),Math.round((q.ax||0)*100),Math.round((q.ay||0)*100),(q.mossa==='carica'?1:0)|(q.fase==='carica'?2:0)|(q.guardia?4:0)]);if(R.ev){const v=R.ev;o.q=[v.id,EV.indexOf(v.k),Math.round(v.t*10),v.esito,v.bx,v.by,v.vx,v.vy,v.gx,v.gy,v.fase*100].map(x=>Math.round(x||0))}o.a=R.avv;o.k={};for(const a of amici.values())o.k[a.id]=a.ack}
   else{const l=new Penna(),v=[];for(const [id,c] of R.colpi){if(c.inv<10)v.push([c.inv,id,c]);else if(R.t-c.t>12)R.colpi.delete(id)}v.sort((a,b)=>a[0]-b[0]);if(v.length>110)v.length=110;for(const [,id,c] of v){if(c.nuovo){c.nuovo=false;c.h.push([n,Math.ceil(c.tot)]);if(c.h.length>10)c.h.shift()}c.inv++;l.w(id).t(c.tot).b(c.fl)}o.d=l.testo()}
   // il limite è 4 KB: se la folla è enorme si rinuncia prima agli effetti
   for(const k of ['vi','o','z'])if(JSON.stringify(o).length>TETTO-330)o[k]=null;return o}
@@ -2478,12 +2500,13 @@ function disegna(){
   if(R.scia.length){const C=stile('scia');if(C)for(const p of R.scia){const k=p.t/.55,s=5*(1-k)+1;g.globalAlpha=.8*(1-k);g.fillStyle=C[2][Math.min(C[2].length-1,k*C[2].length|0)];g.fillRect(q(p.x-s/2),q(p.y-s/2),s,s)}g.globalAlpha=1}
   // onde del fischietto
   for(const o of R.onde)if(o.att<=0){g.globalAlpha=clamp(1.3-o.r/o.R,.25,1);cerchioPix(g,R.x,R.y-4,o.r,.92,o.evo?'#ffd23f':'#ffffff',3);cerchioPix(g,R.x,R.y-4,o.r-6,.92,o.evo?'#fff':'#ffe88a',2);g.globalAlpha=1}
+  if(R.botola&&dentro(R.botola.x,R.botola.y,60)){const o=R.botola,s=SP.botola[o.stato==='chiusa'?0:1];g.drawImage(s,q(o.x-s.width/2),q(o.y-s.height/2));if(o.stato==='aperta'){g.globalAlpha=.16+.08*Math.sin(R.t*5);g.fillStyle='#ffd23f';g.fillRect(q(o.x-17),q(o.y-66),34,62);g.globalAlpha=1}}
   // oggetti a terra
   for(const o of R.ogg){if(!dentro(o.x,o.y,20))continue;let s,b=0;switch(o.k){case'xp':{s=SP.stella[livGemma(o.v)];const z=1+(o.pop||0)*2,w=s.width*z,h=s.height*z;g.drawImage(s,q(o.x-w/2),q(o.y-h/2-Math.abs(Math.sin(R.t*3+o.x))*1.5),w,h);continue}case'moneta':{const f=(R.t*7+o.t*3|0)%4;s=SP.moneta[f===3?1:f];break}
-      case'arancia':s=SP.arancia;b=Math.sin(R.t*4)*1.5;break;case'calamita':s=SP.calamita;b=Math.sin(R.t*4)*1.5;break;case'forziere':s=SP.forziere;b=Math.abs(Math.sin(R.t*4))*3;g.drawImage(SP.ombraG,q(o.x-9),q(o.y+6));break;
+      case'arancia':s=SP.arancia;b=Math.sin(R.t*4)*1.5;break;case'calamita':s=SP.calamita;b=Math.sin(R.t*4)*1.5;break;case'forziere':s=o.oro?SP.forzOro:SP.forziere;b=Math.abs(Math.sin(R.t*4))*3;g.drawImage(SP.ombraG,q(o.x-9),q(o.y+6));break;
       default:if(!BONUS[o.k])continue;s=IC[o.k];b=3+Math.sin(R.t*5)*2;g.globalAlpha=.35+.15*Math.sin(R.t*8);g.fillStyle=BONUS[o.k].c;ellisse(g,q(o.x),q(o.y),15,13);g.globalAlpha=1;cerchioPix(g,o.x,o.y,15,.87,'#fff',1);g.drawImage(s,q(o.x-10),q(o.y-10-b),20,20);continue}
     g.drawImage(s,q(o.x-s.width/2),q(o.y-s.height/2-b))}
-  if(R.band)for(const o of R.band)if(dentro(o.x,o.y,24)){g.drawImage(SP.ombra,q(o.x-6),q(o.y-2),12,5);g.drawImage(SP.band[o.c][(R.t*3+o.x|0)%2],q(o.x-5),q(o.y-21))}
+  if(R.band)for(const o of R.band)if(dentro(o.x,o.y,24)){if(o.oro){g.globalAlpha=.3+.15*Math.sin(R.t*6);g.fillStyle='#ffd23f';ellisse(g,q(o.x),q(o.y),17,9);g.globalAlpha=1;g.drawImage(SP.bandOro[(R.t*4|0)%2],q(o.x-6),q(o.y-27));continue}g.drawImage(SP.ombra,q(o.x-6),q(o.y-2),12,5);g.drawImage(SP.band[o.c][(R.t*3+o.x|0)%2],q(o.x-5),q(o.y-21))}
   if(R.eff.bengala>0){const r=RAGGIO_B*R.s.area;g.globalAlpha=R.eff.bengala<1.5&&Math.sin(R.t*20)>0?.1:.24;g.fillStyle='#ff7a1a';ellisse(g,q(R.x),q(R.y-3),r,r*.88);g.globalAlpha=1;for(let i=0;i<8;i++){const a=i/8*TAU+R.t*2.6,s=SP.fuoco[(R.t*10+i|0)%2];g.drawImage(s,q(R.x+Math.cos(a)*r*.86-8),q(R.y-3+Math.sin(a)*r*.76-8),16,16)}}
   if(R.ev&&!R.ev.esito)disegnaEvento(g,q);
   // corpi e ostacoli ordinati per profondità
@@ -2499,7 +2522,7 @@ function disegna(){
     else{const f=e.stord>0?0:1+(e.an*1.1|0)%2,l=e.fl>0?(e.verso>0?e.sp.b:e.sp.bs):(e.verso>0?e.sp.d:e.sp.s),om=e.boss?SP.ombraB:e.r>8?SP.ombraG:SP.ombra;
       if(e.boss){const oro=e.boss<2;g.globalAlpha=.55+.25*Math.sin(R.t*6);cerchioPix(g,e.x,e.y,27,.45,oro?'#ffd23f':'#ff5a4a',3);g.globalAlpha=1}
       g.drawImage(om,q(e.x-om.width/2),q(e.y-om.height/2));let jx=0;if(e.fase==='prepara')jx=Math.sin(R.t*60)*1.5;
-      if(e.boss){const o=alone(l[f],e.boss>1?'#e5352f':(R.t*4|0)%2?'#ffd23f':'#fff3b0');g.drawImage(o,q(e.x-e.sp.w/2+jx-4),q(e.y-e.sp.h+2-4));if(e.boss<2)g.drawImage(SP.forziere,q(e.x-SP.forziere.width/2),q(e.y-e.sp.h-SP.forziere.height-4+Math.sin(R.t*5)*2))}
+      if(e.boss){const o=alone(l[f],e.boss>1?'#e5352f':(R.t*4|0)%2?'#ffd23f':'#fff3b0');g.drawImage(o,q(e.x-e.sp.w/2+jx-4),q(e.y-e.sp.h+2-4));if(e.boss<2)g.drawImage(e.guardia?SP.forzOro:SP.forziere,q(e.x-SP.forziere.width/2),q(e.y-e.sp.h-SP.forziere.height-4+Math.sin(R.t*5)*2))}
       {const su=e.n.vola?13+Math.sin(e.an)*2:e.stord>0||e.boss?0:Math.abs(Math.sin(e.an*3.4))*1.7,W0=e.sp.w,H0=e.sp.h;if(e.fl>0&&!e.boss)g.drawImage(l[f],q(e.x-W0*.55+jx),q(e.y-H0*.9+2-su),W0*1.1,H0*.9);else g.drawImage(l[f],q(e.x-W0/2+jx),q(e.y-H0+2-su))}
       if(e.fase==='prepara'&&e.mossa==='carica'){g.globalAlpha=.7;for(let k=1;k<7;k++){g.fillStyle=k%2?'#ff5a4a':'#fff';g.fillRect(q(e.x+e.ax*k*24-3),q(e.y+e.ay*k*24-3),6,6)}g.globalAlpha=1}
       if(e.brucia>R.t&&!(leggero&&e.id%3))g.drawImage(SP.fiammella[(R.t*9+e.id|0)%2],q(e.x-7),q(e.y-e.sp.h-5));
@@ -2659,7 +2682,7 @@ function uiCollezione(){const nf=STAGE.reduce((a,s)=>a+s.figurine.length,0),K=Ob
   $('collezioneIn').innerHTML=testa_('Collezione')+`<h3 class="sez">La storia</h3><div class="lista">${STAGE.filter(s=>S.storia.includes(s.id)).map(s=>`<div class="pan nota gruppi"><b>${s.nome}</b>${s.storia.map(r=>`<p>${r}</p>`).join('')}${S.vittorie[s.id]?`<p>${s.dopo}</p>`:''}</div>`).join('')||'<div class="pan nota">Comincia con la prima partita.</div>'}</div><h3 class="sez">Figurine ${S.fig.length} di ${nf}</h3><div class="album">${STAGE.map(s=>s.figurine.map(f=>{const ok=S.fig.includes(f.id),ic=f.arma||(f.monete?'monete':'maglia');return`<div class="pan ${ok?'':'vuota'}"><div class="q">${img(ic)}</div><b>${ok?f.nome:'Da trovare'}</b><p>${ok?f.premio:f.indizio}<br>${s.nome}</p></div>`}).join('')).join('')}</div>
   <h3 class="sez">Evoluzioni segrete ${S.evo.length} di ${K.length}</h3><div class="pan nota">Ogni arma ha una compagna segreta. Portale tutte e due al livello ${MAXL}, poi apri il forziere di un mini boss.</div><div class="lista l2">${K.map(k=>{const a=ARMI[k],ok=S.evo.includes(k),disp=armaDisponibile(k)||ok,s=S.soffiate.includes(k);return`<div class="pan voce" style="grid-template-columns:40px 1fr${!ok&&!s&&disp?' auto':''}">${img(ok?k+'_e':disp?k:'lucchetto')}<div><b>${ok?a.evo.nome:disp?a.nome:'Arma bloccata'}</b><p>${ok?`${a.nome} e ${ARMI[COPPIE[k].con].nome}`:!disp?(a.costo?'Si sblocca nel negozio':'Si sblocca con una figurina'):s?`"${COPPIE[k].soffiata}"`:'Segreto da scoprire'}</p></div>${!ok&&!s&&disp?`<button class="btn" data-act="soffiata:${k}" ${S.monete<COSTO_SOFFIATA?'disabled':''} aria-label="Compra una soffiata, ${COSTO_SOFFIATA} monete">${img('segreto')}${COSTO_SOFFIATA}</button>`:''}</div>`}).join('')}</div>
   <div class="pan nota">Le soffiate costano ${COSTO_SOFFIATA} monete e sono solo indovinelli.</div>
-  <h3 class="sez">Oggetti in campo</h3><div class="pan nota">Sono nascosti per il campo, ogni volta in punti diversi: esplora per trovarli. Rompi anche le bandierine: di solito c'è una moneta, ogni tanto molto di più.</div><div class="lista l2">${Object.keys(BONUS).map(k=>`<div class="pan voce" style="grid-template-columns:40px 1fr">${img(k)}<div><b>${BONUS[k].nome}</b><p>${BONUS[k].testo}</p></div></div>`).join('')}</div>
+  <h3 class="sez">Oggetti in campo</h3><div class="pan nota">Sono nascosti per il campo, ogni volta in punti diversi: esplora per trovarli. Rompi anche le bandierine: di solito c'è una moneta, ogni tanto molto di più. Con ${BOTOLA.n} rotte in una partita si apre una botola segreta, e chi esplora lontano trova la bandierina dorata.</div><div class="lista l2">${Object.keys(BONUS).map(k=>`<div class="pan voce" style="grid-template-columns:40px 1fr">${img(k)}<div><b>${BONUS[k].nome}</b><p>${BONUS[k].testo}</p></div></div>`).join('')}</div>
   <h3 class="sez">Rosa ${PERSONAGGI.filter(p=>!p.camp&&S.pers.includes(p.id)).length} di ${PERSONAGGI.filter(p=>!p.camp).length}, stage ${S.stage.length} di ${STAGE.length}</h3><div class="pan nota">${PERSONAGGI.filter(p=>!p.camp).map(p=>`${S.pers.includes(p.id)?'✓':'·'} ${esc(p.nome)}, ${p.ruolo.toLowerCase()}`).join('<br>')}<br>${STAGE.map(p=>`${S.stage.includes(p.id)?'✓':'·'} ${p.nome}`).join('<br>')}</div>`}
 /* ---------- calciomercato ---------- */
 let campo='ita',pacco=null;const _fotoB={},fotoBusta=k=>_fotoB[k]||(_fotoB[k]=disegnaBustina(k,1).toDataURL());
@@ -2670,7 +2693,7 @@ function uiMercato(){benvenutoMercato();const C=CAMPIONATI[campo],L=rosaDi(campo
   <div class="seg">${Object.entries(CAMPIONATI).map(([k,c])=>`<button class="btn m" data-act="campo:${k}" aria-pressed="${k===campo}">${c.breve}</button>`).join('')}</div>
   <div class="banco" style="--c:${C.c};--c2:${C.c2}"><img class="bst" src="${fotoBusta(campo)}" alt="Bustina"><div class="fila">${L.filter(p=>p.rar>1).map(p=>`<img class="${S.copie[p.id]?'':'no'}" src="${p.url}" alt="${S.copie[p.id]?esc(p.nome):'Da scoprire'}">`).join('')}</div></div>
   <div class="due"><button class="btn g" data-act="pacchetto:1" ${S.big<1?'disabled':''}>Apri 1</button><button class="btn g" data-act="pacchetto:5" ${S.big<5?'disabled':''}>Apri 5</button></div>
-  <div class="pan nota">${S.big<1?'Non hai biglietti. Li trovi battendo mini boss e boss finali, con la sfida del giorno e con gli obiettivi.':`Un biglietto, un giocatore. Leggenda garantita entro ${m===1?'il prossimo pacchetto':m+' pacchetti'}.`}</div>
+  <div class="pan nota">${S.big<1?'Non hai biglietti. Li trovi battendo i boss finali, nella bandierina dorata, con la sfida del giorno e con gli obiettivi più difficili.':`Un biglietto, un giocatore. Leggenda garantita entro ${m===1?'il prossimo pacchetto':m+' pacchetti'}.`}</div>
   <h3 class="sez">Album ${ho} di ${L.length}</h3><div class="albumG">${L.map(p=>{const ok=!!S.copie[p.id];return`<button class="figu r${p.rar} ${ok?'':'vuota'}" style="--r:${RARITA[p.rar].c}" ${ok?`data-act="vedi:${p.id}"`:'disabled'}><span class="f"><img class="${ok?'':'no'}" src="${p.url}" alt=""></span><b>${ok?esc(p.nome.split(' ').pop()):'???'}</b><small>${RARITA[p.rar].nome}</small>${stelline(p.id)}</button>`}).join('')}</div>
   <div class="pan nota gruppi"><span><b>Album completo:</b> ${S.album.includes(campo)?'premio già preso!':`${BIGLIETTI.albumMonete.toLocaleString('it')} monete e ${BIGLIETTI.album} biglietti.`}</span><span><b>Doppioni:</b> alla copia ${COPIE[0]} la maglia alternativa, alla ${COPIE[1]} una seconda mossa, alla ${COPIE[2]} la versione dorata. Poi ogni ${SCARTI} doppioni torna un biglietto.</span><span><b>Probabilità:</b> ${RARITA.map(r=>`${r.nome} ${fra(r.p)}`).join(', ')}.</span><span>Più raro vuol dire più spettacolare, non più forte.</span></div>`}
 function mostraPacco(){const o=pacco,C=CAMPIONATI[o.c];bloccoTap=performance.now()+250;
@@ -2686,7 +2709,7 @@ function uiCarriera(){const l=mioLiv(),P=PERSONAGGI.find(p=>p.id===S.ultimo.pers
   <h3 class="sez">Ogni dieci livelli</h3><div class="lista">${Object.keys(TRAGUARDI).map(k=>`<div class="pan voce ${l>=k?'fatto':''}" style="grid-template-columns:1fr auto"><div><b>${TRAGUARDI[k][0]}</b><p>${TRAGUARDI[k][1]}</p></div><b>${l>=k?'Tuo':'Liv. '+k}</b></div>`).join('')}</div>
   ${Object.keys(STILI).map(k=>`<h3 class="sez">${STILI[k].t}</h3><div class="pan nota chips"><button data-act="stile:${k}:" aria-pressed="${!stile(k)}">Nessuno</button>${Object.entries(STILI[k].v).map(([i,v])=>`<button data-act="stile:${k}:${i}" ${v[0]<=l?'':'disabled'} aria-pressed="${!!stile(k)&&S.stile[k]===i}">${v[2]?`<i class="tinta" style="background:${Array.isArray(v[2])?`linear-gradient(90deg,${v[2].join()})`:v[2]}"></i>`:''}${v[1]}${v[0]<=l?'':`<small>Liv. ${v[0]}</small>`}</button>`).join('')}</div>`).join('')}
   ${pros.length?`<h3 class="sez">Prossimi premi</h3><div class="pan nota">${pros.map(i=>`Livello ${i}: ${premiDi(i).join(', ')}`).join('<br>')}</div>`:''}`}
-function uiObiettivi(){const v=o=>Math.min(o.n,S.conti[o.conto]||0),f=S.obFatti.length,D=S.daRis,ord=o=>D.includes(o.id)?0:S.obFatti.includes(o.id)?2:1,L=[...OBIETTIVI].sort((a,b)=>ord(a)-ord(b)),pr=o=>`${img('monete')}<b>${o.premio}</b>`;
+function uiObiettivi(){const v=o=>Math.min(o.n,S.conti[o.conto]||0),f=S.obFatti.length,D=S.daRis,ord=o=>D.includes(o.id)?0:S.obFatti.includes(o.id)?2:1,L=[...OBIETTIVI].sort((a,b)=>ord(a)-ord(b)),pr=o=>`${img('monete')}<b>${o.premio}</b>${bigOb(o)?img('biglietto'):''}`;
   $('obiettiviIn').innerHTML=testa_('Obiettivi')+`<h3 class="sez">Raggiunti ${f} di ${OBIETTIVI.length}</h3>${D.length>2?`<button class="btn g" data-act="riscuotiTutti">Riscuoti tutti: ${D.length}</button>`:''}<div class="lista l2">${L.map(o=>{const k=ord(o);return`<div class="pan voce ${k===2?'fatto':k?'':'pronto'}">${img('coppa')}<div><b>${o.nome}</b><p>${o.testo}</p>${k===1?`<div class="avanza"><i style="width:${v(o)/o.n*100}%"></i></div>`:''}</div>${k?`<span class="riga">${k===2?'Riscosso':pr(o)}</span>`:`<button class="btn g" data-act="riscuotiOb:${o.id}" aria-label="Riscuoti ${o.premio} monete, ${o.nome}">${pr(o)}<small>Riscuoti</small></button>`}</div>`}).join('')}</div>`}
 function uiImpostazioni(){const v=(k,n,t)=>`<div class="pan voce" style="grid-template-columns:1fr auto"><div><b>${n}</b><p>${t}</p></div><button class="btn ${S.opz[k]?'g':''}" data-act="opz:${k}" aria-pressed="${S.opz[k]}">${S.opz[k]?'Sì':'No'}</button></div>`;
   $('impostazioniIn').innerHTML=testa_('Impostazioni')+`<div class="lista">${v('suoni','Audio','Effetti di gioco')+v('musica','Musica','Tamburi dalla curva')+v('vibra','Vibrazione',navigator.vibrate?'Quando subisci un colpo':'Non disponibile su questo dispositivo')}</div>
@@ -2707,8 +2730,8 @@ function mostraCarte(){const tat=carteOra[0]&&carteOra[0].k==='tattica';$('carte
 function apriTattica(){R.tatt=true;R.stato='livello';R.scade=15;carteOra=tattiche();suona('livello');$('livT').textContent='Scegli la tattica';mostraCarte();bloccoTap=performance.now()+320;mostra('livello')}
 function apriLivello(){R.stato='livello';R.scade=15;R.daScegliere--;carteOra=opzioni();suona('livello');vibra(20);$('livT').textContent='Livello '+(R.liv-R.daScegliere);mostraCarte();bloccoTap=performance.now()+320;mostra('livello')}
 function riprendi(){setTimeout(()=>{if(R&&R.festa&&R.stato==='gioco')bottoEvo()},60);if(R.rete&&R.sosta){if(R.stato==='pausa')chiediSosta(false);else{R.stato='gioco';mostraPausa()}return}R.stato='gioco';R.inv=Math.max(R.inv,.7);mostra(null);hud(true)}
-function apriForziere(){const evo=R.armi.find(w=>pronta(w)&&!S.evo.includes(w.id))||R.armi.find(pronta);if(evo){evolvi(evo);incassa(MONETE.forziere);apriEvoluzione(evo);return}R.stato='forziere';R.scade=8;const v=contenutoForziere();suona('forziere');vibra([30,40,90]);
-  $('forziereIn').innerHTML=`<h2>Forziere</h2><div class="raggi">${img(v[0]?v[0].id:'monete')}</div>${v.map(o=>`<div class="pan nota riga">${img(o.id)}<span><b>${(o.k==='arma'?ARMI:POTENZIAMENTI)[o.id].nome}</b><br>Sale al livello ${o.liv}</span></div>`).join('')}<div class="pan nota riga">${img('monete')}<span>Più un gruzzolo di monete</span></div><button class="btn g" data-act="riprendi">In campo!</button>`;
+function apriForziere(){const evo=R.tesoro===2?null:R.armi.find(w=>pronta(w)&&!S.evo.includes(w.id))||R.armi.find(pronta);if(evo){if(R.tesoro){R.tesoro=2;R.forziere=true}evolvi(evo);incassa(MONETE.forziere);apriEvoluzione(evo);return}R.stato='forziere';R.scade=8;const oro=R.tesoro,v=contenutoForziere();suona('forziere');vibra([30,40,90]);
+  $('forziereIn').innerHTML=`<h2>${oro?'Forziere d\'oro':'Forziere'}</h2><div class="raggi">${img(v[0]?v[0].id:'monete')}</div>${v.map(o=>`<div class="pan nota riga">${img(o.id)}<span><b>${(o.k==='arma'?ARMI:POTENZIAMENTI)[o.id].nome}</b><br>Sale al livello ${o.liv}</span></div>`).join('')}<div class="pan nota riga">${img('monete')}<span>Più un gruzzolo di monete</span></div><button class="btn g" data-act="riprendi">In campo!</button>`;
   bloccoTap=performance.now()+400;mostra('forziere')}
 function apriEvoluzione(w){R.festa=w.id;R.stato='forziere';R.scade=10;const e=ARMI[w.id].evo;suona('tesoro');vibra([40,40,40,40,200]);
   $('forziereIn').innerHTML=`<h2>${w.nuova?'Segreto scoperto!':'Evoluzione!'}</h2><div class="raggi">${img(w.id+'_e')}</div><div class="pan nota"><b>${e.nome}</b><br>${e.testo}</div>${w.nuova?`<div class="pan nota">${ARMI[w.id].nome} e ${ARMI[COPPIE[w.id].con].nome} al livello ${MAXL}: ora lo trovi nella collezione.</div>`:''}<button class="btn g" data-act="riprendi">In campo!</button>`;
