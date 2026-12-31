@@ -600,10 +600,16 @@ const BOSS = {
    Una sola difficoltà: quella vera. Moltiplicano vita, danno e numero dei nemici. */
 // mini boss: secondo d'arrivo, quale dei due dello stage, quanto è più resistente del normale
 // (poco più tosti di un nemico robusto: il difficile è raggiungerli nella folla)
-const MINI = [[180,0,.7],[330,1,.45],[435,0,2.6],[525,1,.8]];
+/* mini boss: contano i nemici battuti, non il tempo. primo = dopo quanti arriva, ogni = quanti per ognuno dei successivi.
+   fila = quale mini boss dello stage e quanta vita, in ordine; finita la fila si ripetono gli ultimi due */
+const MINI = { primo:800, ogni:1700, fila:[[0,.7],[1,.45],[0,2.4],[1,.75],[0,3.2],[1,.95]] };
+/* ritmo: chi elimina in fretta fa arrivare più nemici, fino a +extra. da/a = uccisioni al secondo per ogni nemico previsto in campo */
+const RITMO_ORDA = { da:.13, a:.26, extra:.3 };
+/* esperienza a fine partita: soprattutto nemici e boss battuti */
+const ESP_PARTITA = { nemico:.02, compagni:.006, secondo:.08, mini:20, finale:60 };
 // quando una coppia di armi è pronta e non c'è un forziere in giro, dopo questi secondi arriva un mini boss
 const ATTESA_FORZIERE = 7;
-const REGOLE = { vita:1.48, danno:1.45, folla:1.35, monete:1 };
+const REGOLE = { vita:1.53, danno:1.45, folla:1.35, monete:1 };
 
 /* ---------- CATEGORIE ----------
    Vincendo uno stage si apre la sua categoria successiva: nemici più forti e veloci, più monete. */
@@ -619,7 +625,7 @@ const SFIDE = {
   ressa:{ nome:'Tutto esaurito', testo:'Molti più nemici fin dal primo minuto' },
   vetro:{ nome:'Gambe di vetro', testo:'Fai il doppio dei danni e ne subisci il doppio' },
   digiuno:{ nome:'A digiuno', testo:'Niente ti rimette in forze' },
-  boss:{ nome:'Riunione di dirigenti', testo:'Un mini boss ogni 100 secondi' },
+  boss:{ nome:'Riunione di dirigenti', testo:'Un mini boss ogni 700 nemici battuti' },
   due:{ nome:'Bagaglio a mano', testo:'Puoi portare al massimo due armi' },
 };
 
@@ -639,7 +645,7 @@ const PREMIO_LIV=l=>50+l*20; // monete, solo nei livelli senza altri premi
 /* ---------- RECUPERO ----------
    La partita da tre minuti. Il calendario corre: ritmo = quanti secondi di partita normale passano in uno vero.
    mini, invasioni e finale sono secondi del calendario normale (diviso 3,33 = secondi veri). */
-const RAPIDA = { durata:180, ritmo:600/180, mini:[[125,0,.55],[275,1,.4]], invasioni:[367], finale:450, boss:.95, vita:1.8, danno:1.75, xp:.44,
+const RAPIDA = { durata:180, ritmo:600/180, mini:{ primo:500, ogni:1300, fila:[[0,.55],[1,.4],[0,1.2]], quanti:3 }, invasioni:[367], finale:450, boss:.95, vita:1.8, danno:1.75, xp:.44,
   folla:[82,190], ondata:.13, monete:.12 }; // folla: nemici in campo all'inizio e dopo due minuti
 const TATTICHE = ['Catenaccio','Tiki-taka','Contropiede','Palla lunga','Tridente','Pressing alto','Melina','Tutti in area','Difesa a tre'];
 // ogni mezzo minuto il quarto uomo alza la lavagna: cinque a partita, in ordine casuale
@@ -1528,7 +1534,7 @@ const mioLiv=()=>livDa(S.esp)[0],grado=l=>l>=LIV_MAX?'Leggenda':GRADI[(l-1)/5|0]
 function premiDi(l){const o=[];if(TRAGUARDI[l])o.push(TRAGUARDI[l][0]);for(const k in STILI)for(const i in STILI[k].v)if(STILI[k].v[i][0]===l)o.push(STILI[k].t+': '+STILI[k].v[i][1]);if(!o.length)o.push(PREMIO_LIV(l)+' monete');return o}
 const stile=k=>{const v=STILI[k].v[S.stile[k]];return v&&v[0]<=mioLiv()?v:null};
 function riscuoti(){const l=mioLiv(),nuovi=[];while(S.espL<l){S.espL++;const p=premiDi(S.espL);if(/ monete$/.test(p[0]))S.monete+=PREMIO_LIV(S.espL);nuovi.push([S.espL,p])}return nuovi}
-function espPartita(){if(R.espFatta||R.t<30)return;R.espFatta=true;let v=Math.min(R.t,DURATA+60)*.5+R.liv;for(const k in R.battuti)if(BOSS[k])v+=R.battuti[k]*15;
+function espPartita(){if(R.espFatta||R.t<30)return;R.espFatta=true;const E=ESP_PARTITA,miei=Math.min(R.ko,R.conto.ko);let v=Math.min(R.t,DURATA+60)*E.secondo+miei*E.nemico+(R.ko-miei)*E.compagni;for(const k in R.battuti)if(BOSS[k])v+=R.battuti[k]*(k===R.T.finale?E.finale:E.mini);
   if(R.esito==='vittoria')v+=R.rapida?(R.battuto?50:25):150+50*STAGE.indexOf(R.T)+60*R.cat;if(R.premioS)v+=50;R.esp=Math.round(v);S.esp+=R.esp;R.saliti=riscuoti();espGiocatore()}
 /* ---------- calciomercato ---------- */
 const stelleDi=id=>COPIE.filter(n=>(S.copie[id]||0)>=n).length,lookDi=id=>S.look[id]||{k:0,v:0};
@@ -1657,12 +1663,20 @@ function fuoriVista(marg=22){const T=R.T,B=T.bordi,W=inquadrature(),c=W.length>1
 // la folla cresce senza scalini: pochi all'inizio, il numero del primo minuto si raggiunge alla fine del primo minuto, poi si sale fino a metà di ognuno
 function follaOra(T){const n=T.ondate.map(o=>o.n),t=ot(),K=[[0,n[0]*.25],[60,n[0]],[120,(n[1]+n[2])/2]];for(let i=2;i<n.length;i++)K.push([i*60+30,n[i]]);
   for(let i=1;i<K.length;i++)if(t<K[i][0]){const [a,x]=K[i-1],[b,y]=K[i];return x+(y-x)*(t-a)/(b-a)}return n[n.length-1]}
-function ondata(dt){eventiCasuali(dt);const tu=turno();if(ot()>=ARRIVI[0]&&R.piazza!==tu){R.piazza=tu;if(R.rapida?tu<4:tu!==3&&tu!==5){avvisa(arrivano(),CITTA[tifoseria()].testo)}}const T=R.T,mi=Math.min(ot()/60|0,T.ondate.length-1),O=T.ondate[mi],obiettivo=Math.min(R.max,follaOra(T)*R.D.folla*R.folla*(1+(R.nGioc-1)*.45)),orda=R.rapida?Math.min(R.max,RAPIDA.folla[0]+(RAPIDA.folla[1]-RAPIDA.folla[0])*Math.min(1,R.t/120)):0;
+// dopo quanti nemici battuti arriva il mini boss numero i (in compagnia ne servono di più, perché ne arrivano di più)
+function sogliaMini(i){const m=R.cal.mini;if(m.quanti&&i>=m.quanti)return 1e9;const b=R.mod==='boss';return((b?400:m.primo)+i*(b?700:m.ogni))*(1+(R.nGioc-1)*.45)}
+// quanto in fretta si eliminano i nemici, da 0 a 1: sale in una quindicina di secondi e scende da solo
+function aggiornaRitmo(dt,ob){const n=R.ko-(R.koP??R.ko);R.koP=R.ko;R.velKo=(R.velKo||0)+(n/dt-(R.velKo||0))*Math.min(1,dt/9);
+  const q=clamp((R.velKo/Math.max(12,ob)-RITMO_ORDA.da)/(RITMO_ORDA.a-RITMO_ORDA.da),0,1);R.furia=(R.furia||0)+(q-(R.furia||0))*Math.min(1,dt/6);
+  if(R.furia>.6&&!R.vistoRitmo&&!R.rapida&&ot()>70){R.vistoRitmo=true;avvisa('Che ritmo!','Li batti in fretta: ne arrivano di più')}}
+function ondata(dt){eventiCasuali(dt);const tu=turno();if(ot()>=ARRIVI[0]&&R.piazza!==tu){R.piazza=tu;if(R.rapida?tu<4:tu!==3&&tu!==5){avvisa(arrivano(),CITTA[tifoseria()].testo)}}const T=R.T,mi=Math.min(ot()/60|0,T.ondate.length-1),O=T.ondate[mi],base=follaOra(T)*R.D.folla*R.folla*(1+(R.nGioc-1)*.45),obiettivo=Math.min(R.max,base*(1+RITMO_ORDA.extra*(R.furia||0))),orda=R.rapida?Math.min(R.max,RAPIDA.folla[0]+(RAPIDA.folla[1]-RAPIDA.folla[0])*Math.min(1,R.t/120)):0;
+  aggiornaRitmo(dt,Math.max(base,orda));
   R.spawn-=dt;if(R.spawn<=0){const calma=orda?1:Math.min(1,ot()/75);R.spawn=1.3-.8*calma;
-    let ob=Math.max(orda,obiettivo),vuoti=ob-R.nem.length,k=vuoti>0?Math.min(vuoti,(orda?2:.6+1.4*calma)+ob*(orda?RAPIDA.ondata:.065)):(R.nem.length<ob*1.3&&Math.random()<.35?1:0);
+    let ob=Math.max(orda,obiettivo),vuoti=ob-R.nem.length,k=vuoti>0?Math.min(vuoti,(orda?2:.6+1.4*calma)+ob*(orda?RAPIDA.ondata:.065)*(1+RITMO_ORDA.extra*(R.furia||0))):(R.nem.length<ob*1.3&&Math.random()<.35?1:0);
     while(k>0){const tipo=pesata(O.mix);let [x,y]=fuoriVista();if(R.mosso&&(x-R.x)*R.fx+(y-R.y)*R.fy<0&&Math.random()<.5)[x,y]=fuoriVista();const g=tipo==='ultras'?Math.min(Math.ceil(k),Math.round(1+(2+rnd(4))*calma)):tipo==='ala'?2:1;for(let i=0;i<g;i++)creaNemico(tipo,x+rnd(-16,16),y+rnd(-16,16));k-=g}}
-  if(R.mod==='boss'){if(R.mini<5&&ot()>=100*(R.mini+1)){const m=MINI[Math.min(3,R.mini++)];arrivaBoss(T.miniboss[m[1]],1,m[2])}}
-  else if(R.mini<R.cal.mini.length&&ot()>=R.cal.mini[R.mini][0]){const m=R.cal.mini[R.mini++];arrivaBoss(T.miniboss[m[1]],1,m[2])}
+  // un mini boss alla volta: il prossimo aspetta che il precedente sia battuto
+  if(R.nem.some(e=>e.boss&&!e.morto))R.pausaMini=8;else R.pausaMini=Math.max(0,(R.pausaMini||0)-dt);
+  if(!R.finale&&!R.pausaMini&&ot()<R.cal.finale-12&&R.ko>=sogliaMini(R.mini)){const F=R.cal.mini.fila,i=R.mini++,m=F[i<F.length?i:F.length-2+(i-F.length)%2];arrivaBoss(T.miniboss[m[0]],1,m[1])}
   // forziere garantito a chi ha una coppia pronta, tu o un compagno
   if(!R.finale&&ot()<R.cal.finale-4&&(cercaForziere()||R.rete&&[...amici.values()].some(a=>a.cerca&&!a.perso))&&!R.nem.some(e=>e.boss&&!e.morto)){R.tF+=dt;if(R.tF>ATTESA_FORZIERE){R.tF=-4;arrivaBoss(T.miniboss[0],1,ot()>400?2.2:1.1)}}else if(R.tF>0)R.tF=0;
   if(T.pericolo){R.pericolo-=dt;if(R.pericolo<=0){const v=R.vivi&&R.vivi.length?R.vivi:[R],n=1+(ot()>300)+(ot()>480);R.pericolo=T.pericolo.ogni*rnd(.8,1.2);for(let i=0;i<n;i++){const o=scegli(v),a=rnd(TAU),d=i?rnd(40,110):rnd(0,26);zona(o.x+Math.cos(a)*d,o.y+Math.sin(a)*d,T.pericolo.r,1.35,0,T.pericolo.d*R.D.danno*(1+(R.C.f-1)/2),'caduta')}}}
@@ -2172,7 +2186,7 @@ function cadutaRete(msg){if(!rete)return;const inGioco=R&&R.rete&&R.stato!=='fin
 /* ---------- passaggio della guida ---------- */
 function diventaCapo(){ // da ospite a capo senza fermare la partita: l'orda che vedo diventa quella vera
   if(!R||!R.osp)return;R.osp=false;R.rete={capo:true};R.ferma=false;let m=0;for(const e of R.nem){m=Math.max(m,e.id);e.dm=null;e.premiato=false;e.kx=e.ky=0;e.fase='segue';e.cd=rnd(1,2.5)}idNem=(m+300)%60000+1;
-  R.piazza=turno();R.mini=R.cal.mini.filter(m=>ot()>=m[0]).length;R.evento=R.cal.invasioni.filter(t=>ot()>=t).length;R.finale=R.nem.some(e=>e.boss>1&&!e.morto);R.evN=R.ev?R.ev.id:0;R.prossimo=rnd(25,45);R.colpi.clear();R.uccisi.clear();R.avv=[(R.avvN||0)+1,'Cambio di guida','La partita continua']}
+  R.piazza=turno();R.mini=0;while(R.ko>=sogliaMini(R.mini)&&R.mini<20)R.mini++;R.evento=R.cal.invasioni.filter(t=>ot()>=t).length;R.finale=R.nem.some(e=>e.boss>1&&!e.morto);R.evN=R.ev?R.ev.id:0;R.prossimo=rnd(25,45);R.colpi.clear();R.uccisi.clear();R.avv=[(R.avvN||0)+1,'Cambio di guida','La partita continua']}
 function prendiGuida(){rete.capo=true;rete.ep++;rete.capoId=null;rete.via=0;rete.capoPausa=false;for(const a of amici.values()){a.ack=0;a.dIn=undefined}
   if(R&&R.rete&&R.stato!=='fine'&&!R.fine){rete.st='g';diventaCapo();annuncio('Ora guidi tu la partita','Tieni il gioco aperto sullo schermo')}else{rete.st='l';mandaStanza();if(schermo==='stanza')uiStanza()}}
 function cediGuida(peer,ep){rete.capo=false;rete.capoId=peer;rete.ep=ep;rete.via=0;rete.ultimo=-1;
