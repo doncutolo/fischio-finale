@@ -314,7 +314,7 @@ const MOSSE = {
    la somma dei bonus resta sempre fra .19 e .27 (la prova mercato.js lo controlla). */
 const RARITA=[ { nome:'Dilettante', p:.55, c:'#9fb0a4' }, { nome:'Professionista', p:.30, c:'#3aa7e0' }, { nome:'Campione', p:.12, c:'#b06cf0' }, { nome:'Leggenda', p:.03, c:'#ffb81f' } ];
 const CAMPIONATI={ ita:{ nome:'Campionato italiano', breve:'Italiano', c:'#2f8a47', c2:'#e5352f' }, sud:{ nome:'Campionato sudamericano', breve:'Sudamericano', c:'#1c7fe0', c2:'#ffd23f' } };
-const GARANZIA=50, COPIE=[2,3,5], SCARTI=4; // Leggenda sicura; copie per ogni stella; doppioni in più per riavere un biglietto
+const GARANZIA=30, COPIE=[2,3,5], SCARTI=4; // Leggenda sicura; copie per ogni stella; doppioni in più per riavere un biglietto
 /* biglietti: numeri sotto l'uno = probabilità. obiettivoDa = solo gli obiettivi che pagano almeno così danno un biglietto. oro = bandierina dorata */
 const BIGLIETTI={ benvenuto:3, mini:.08, finale:1, miniRapida:.02, rapida:.2, sfida:1, obiettivo:1, obiettivoDa:1500, oro:1, album:5, albumMonete:4000 };
 PERSONAGGI.push(
@@ -488,7 +488,7 @@ const POTENZIAMENTI = {
 /* botola: si apre dopo n bandierine rotte nella partita; dentro c'è un guardiano (mini boss) e un forziere d'oro.
    oro = secondo in cui spunta la bandierina dorata. Niente di tutto questo nel Recupero */
 const BOTOLA={ n:10, oro:150, carte:3, monete:60, vita:1.5, nomi:{ campetto:'Scantinato del custode', stadio:'Sala trofei', spiaggia:'Grotta del lido', montagna:'Cantina del rifugio', porto:'Stiva sigillata', luna:'Cratere nascosto' } };
-const BANDIERINE={ n:14, ogni:14, dentro:{ moneta:78, monete:7, arancia:9, bonus:6 } };
+const BANDIERINE={ n:14, ogni:14, dentro:{ moneta:78, monete:7, arancia:9, bonus:5 }, attesa:90 }; // attesa = secondi minimi tra un oggetto speciale e l'altro
 const BONUS = {
   bengala:{ nome:'Bengala', testo:'Per 7 secondi brucia chi ti sta attorno', t:7, peso:3, c:'#ff7a1a' },
   cronometro:{ nome:'Cronometro', testo:'Ferma i nemici per 5 secondi, i boss rallentano', t:5, peso:2, c:'#8fd6ff' },
@@ -603,7 +603,7 @@ const BOSS = {
 const MINI = [[180,0,.7],[330,1,.45],[435,0,2.6],[525,1,.8]];
 // quando una coppia di armi è pronta e non c'è un forziere in giro, dopo questi secondi arriva un mini boss
 const ATTESA_FORZIERE = 7;
-const REGOLE = { vita:1.53, danno:1.45, folla:1.35, monete:1 };
+const REGOLE = { vita:1.48, danno:1.45, folla:1.35, monete:1 };
 
 /* ---------- CATEGORIE ----------
    Vincendo uno stage si apre la sua categoria successiva: nemici più forti e veloci, più monete. */
@@ -639,7 +639,7 @@ const PREMIO_LIV=l=>50+l*20; // monete, solo nei livelli senza altri premi
 /* ---------- RECUPERO ----------
    La partita da tre minuti. Il calendario corre: ritmo = quanti secondi di partita normale passano in uno vero.
    mini, invasioni e finale sono secondi del calendario normale (diviso 3,33 = secondi veri). */
-const RAPIDA = { durata:180, ritmo:600/180, mini:[[125,0,.55],[275,1,.4]], invasioni:[367], finale:450, boss:.95, vita:1.8, danno:1.75, xp:.44, regalo:26,
+const RAPIDA = { durata:180, ritmo:600/180, mini:[[125,0,.55],[275,1,.4]], invasioni:[367], finale:450, boss:.95, vita:1.8, danno:1.75, xp:.44,
   folla:[82,190], ondata:.13, monete:.12 }; // folla: nemici in campo all'inizio e dopo due minuti
 const TATTICHE = ['Catenaccio','Tiki-taka','Contropiede','Palla lunga','Tridente','Pressing alto','Melina','Tutti in area','Difesa a tre'];
 // ogni mezzo minuto il quarto uomo alza la lavagna: cinque a partita, in ordine casuale
@@ -778,8 +778,8 @@ const OBIETTIVI = [
   { id:'imp', nome:'Imprendibile', testo:'Vinci subendo meno di 120 danni', conto:'pulita', n:1, premio:1500 },
   { id:'ess', nome:'Essenziale', testo:'Vinci con al massimo due armi', conto:'essenziale', n:1, premio:1500 },
   { id:'dan', nome:'Uragano', testo:'Fai 5 milioni di danni in una partita', conto:'dannoPartita', n:5000000, premio:1250 },
-  { id:'bon1', nome:'Raccattapalle', testo:'Usa 25 oggetti speciali', conto:'oggetti', n:25, premio:150 },
-  { id:'bon2', nome:'Magazziniere', testo:'Usa 150 oggetti speciali', conto:'oggetti', n:150, premio:1250 },
+  { id:'bon1', nome:'Raccattapalle', testo:'Usa 10 oggetti speciali', conto:'oggetti', n:10, premio:150 },
+  { id:'bon2', nome:'Magazziniere', testo:'Usa 50 oggetti speciali', conto:'oggetti', n:50, premio:1250 },
   { id:'pet', nome:'Gran finale', testo:'Colpisci 60 nemici con un solo petardo', conto:'petardo', n:60, premio:500 },
   { id:'all1', nome:'Preparazione', testo:'Compra 30 livelli di allenamento', conto:'allenamento', n:30, premio:400 },
   { id:'all2', nome:'Doppia seduta', testo:'Compra 75 livelli di allenamento', conto:'allenamento', n:75, premio:1500 },
@@ -1893,9 +1893,6 @@ function prendiBonus(k,zitto){const b=BONUS[k];if(!zitto){conta('oggetti');annun
   if(k==='petardo'){lampo('#ffffff',.35);R.scossa=.6;suona('scoppio');const v=nemiciVicini(R.x,R.y,999,999);conta('petardo',v.length,true);for(const e of v){if(!e.boss)ferisci(e,(e.hp+20)*1.6/R.s.danno,'petardo');else ferisci(e,130*forzaBonus(),'petardo')}}
   else if(k==='cronometro'){R.ostili.length=0;lampo('#3aa7e0',.3);suona('triplice')}else suona(k==='bengala'?'scoppio':'tesoro')}
 const RAGGIO_B=64;
-// tre all'inizio, poi uno ogni tanto; in compagnia il sorteggio è lo stesso per tutti e ognuno raccoglie il suo
-function spargi(){const g=R.sorte,B=R.T.bordi,terra=R.ogg.filter(o=>o.b);let tot=0;for(const k in BONUS)tot+=BONUS[k].peso;let v=g()*tot,id='bengala';for(const k in BONUS){v-=BONUS[k].peso;if(v<0){id=k;break}}
-  for(let i=0;i<40;i++){const x=B.s+30+g()*(R.T.w-B.s-B.d-60),y=B.a+30+g()*(R.T.h-B.a-B.b-60);if(!libero(x,y,14)||Math.hypot(x-R.T.w/2,y-R.T.h/2)<320&&R.t<5||terra.some(o=>Math.hypot(o.x-x,o.y-y)<380))continue;if(terra.length<5)R.ogg.push({k:id,x,y,t:0,b:1});return}}
 // bandierine: si rompono colpendole con qualsiasi arma, o passandoci sopra. In compagnia ognuno rompe le sue
 function piantaBandierina(inizio){const g=R.sorteB,B=R.T.bordi;for(let i=0;i<30;i++){const x=B.s+30+g()*(R.T.w-B.s-B.d-60),y=B.a+30+g()*(R.T.h-B.a-B.b-60);
   if(!libero(x,y,14)||R.band.some(o=>Math.hypot(o.x-x,o.y-y)<150)||(inizio?Math.hypot(x-R.x,y-R.y)<90:Math.abs(x-R.cx)<V.w/2+20&&Math.abs(y-R.cy)<V.h/2+20))continue;R.band.push({x,y,c:g()*3|0});return}}
@@ -1915,6 +1912,7 @@ function rompi(o){for(let i=0;i<9;i++)particella(o.x,o.y-9,i%2?'#ffffff':['#e535
   if(R.botola&&R.rotte===BOTOLA.n&&R.botola.stato==='chiusa'){R.botola.stato='aperta';annuncio('Si è aperta una botola!',`${nomeBotola()}: cercala a ${dove(R.botola)}`);suona('tesoro');vibra([30,30,60])}
   if(o.oro){coriandoli(24);biglietti(BIGLIETTI.oro,o.x,o.y);R.part.push({anello:1,x:o.x,y:o.y,r:6,R:60,t:.4,T:.4,c:'#ffd23f'});return}
   const W=BANDIERINE.dentro;let q=Math.random()*Object.values(W).reduce((a,b)=>a+b),k='moneta';for(const z in W)if((q-=W[z])<0){k=z;break}
+  if(k==='bonus'){if(R.t<(R.tBon||0))k='moneta';else R.tBon=R.t+BANDIERINE.attesa*(R.rapida?.4:1)}
   if(k==='bonus'){const T=Object.keys(BONUS);let s=Math.random()*T.reduce((a,z)=>a+BONUS[z].peso,0),id=T[0];for(const z of T)if((s-=BONUS[z].peso)<0){id=z;break}R.ogg.push({k:id,x:o.x,y:o.y,t:0,b:1});suona('tesoro')}
   else if(k==='arancia')R.ogg.push({k:'arancia',x:o.x,y:o.y,t:0});else moneta(o.x,o.y,k==='monete'?5:1)}
 function passoBandierine(dt){if(!R.band){R.band=[];R.rotte=0;R.sorteO=casuale((R.rete&&rete?rete.run:Math.random()*1e9|0)^0x71f3a9b5);if(!R.rapida)R.botola={...puntoLontano(R.sorteO),stato:'chiusa'};R.sorteB=casuale((R.rete&&rete?rete.run:Math.random()*1e9|0)^0x2c1b3c6d);for(let i=0;i<BANDIERINE.n;i++)piantaBandierina(true);R.tBand=BANDIERINE.ogni}
@@ -1925,8 +1923,8 @@ function passoBandierine(dt){if(!R.band){R.band=[];R.rotte=0;R.sorteO=casuale((R
 function passoLavagna(){const i=Math.floor((R.t-20)/30);if(R.fine||R.t<20||i<R.nLav||i>4)return;R.nLav=i+1;
   if(!R.lavagne){const g=casuale((R.rete&&rete?rete.run:Math.random()*1e9|0)^0x1b873593);R.lavagne=LAVAGNA.map(l=>[g(),l]).sort((a,b)=>a[0]-b[0]).map(q=>q[1])}
   const l=R.lavagne[i];annuncio(l.nome,l.testo);if(R.giu)return;if(l.t){R.eff[l.k]=l.t;suona('triplice')}else prendiBonus(l.k,true)}
-function passoBonus(dt){passoBandierine(dt);if(R.rapida)passoLavagna();if(!R.sorte){R.sorte=casuale(R.rete&&rete?rete.run:Math.random()*1e9|0);for(let i=0;i<3;i++)spargi();R.regalo=R.rapida?RAPIDA.regalo:95}
-  R.regalo-=dt;if(R.regalo<=0){R.regalo=R.rapida?RAPIDA.regalo:95;spargi()}for(const k in R.eff)if(R.eff[k]>0)R.eff[k]=Math.max(0,R.eff[k]-dt);if(R.giu){R.eff={};return}
+function passoBonus(dt){passoBandierine(dt);if(R.rapida)passoLavagna();
+  for(const k in R.eff)if(R.eff[k]>0)R.eff[k]=Math.max(0,R.eff[k]-dt);if(R.giu){R.eff={};return}
   R.bEff-=dt;if(R.bEff>0||!(R.eff.bengala>0||R.eff.cronometro>0))return;R.bEff=.3;
   if(R.eff.bengala>0){const r=RAGGIO_B*R.s.area;vicino(R.x,R.y,r,(e,dx,dy)=>{ferisci(e,13*forzaBonus(),'bengala',dx*.4,dy*.4)});for(let i=0;i<5;i++){const a=rnd(TAU);particella(R.x+Math.cos(a)*r*.8,R.y+Math.sin(a)*r*.7,scegli(['#ff7a1a','#ffd23f','#e5352f']),40)}}
   // il blocco dura poco più dell'intervallo, così finisce insieme all'oggetto; per gli ospiti lo applica chi guida
@@ -2504,7 +2502,7 @@ function disegna(){
   // oggetti a terra
   for(const o of R.ogg){if(!dentro(o.x,o.y,20))continue;let s,b=0;switch(o.k){case'xp':{s=SP.stella[livGemma(o.v)];const z=1+(o.pop||0)*2,w=s.width*z,h=s.height*z;g.drawImage(s,q(o.x-w/2),q(o.y-h/2-Math.abs(Math.sin(R.t*3+o.x))*1.5),w,h);continue}case'moneta':{const f=(R.t*7+o.t*3|0)%4;s=SP.moneta[f===3?1:f];break}
       case'arancia':s=SP.arancia;b=Math.sin(R.t*4)*1.5;break;case'calamita':s=SP.calamita;b=Math.sin(R.t*4)*1.5;break;case'forziere':s=o.oro?SP.forzOro:SP.forziere;b=Math.abs(Math.sin(R.t*4))*3;g.drawImage(SP.ombraG,q(o.x-9),q(o.y+6));break;
-      default:if(!BONUS[o.k])continue;s=IC[o.k];b=3+Math.sin(R.t*5)*2;g.globalAlpha=.35+.15*Math.sin(R.t*8);g.fillStyle=BONUS[o.k].c;ellisse(g,q(o.x),q(o.y),15,13);g.globalAlpha=1;cerchioPix(g,o.x,o.y,15,.87,'#fff',1);g.drawImage(s,q(o.x-10),q(o.y-10-b),20,20);continue}
+      default:if(!BONUS[o.k])continue;g.drawImage(SP.ombra,q(o.x-6),q(o.y+4),12,5);g.drawImage(IC[o.k],q(o.x-9),q(o.y-9-Math.abs(Math.sin(R.t*3))),18,18);continue}
     g.drawImage(s,q(o.x-s.width/2),q(o.y-s.height/2-b))}
   if(R.band)for(const o of R.band)if(dentro(o.x,o.y,24)){if(o.oro){g.globalAlpha=.3+.15*Math.sin(R.t*6);g.fillStyle='#ffd23f';ellisse(g,q(o.x),q(o.y),17,9);g.globalAlpha=1;g.drawImage(SP.bandOro[(R.t*4|0)%2],q(o.x-6),q(o.y-27));continue}g.drawImage(SP.ombra,q(o.x-6),q(o.y-2),12,5);g.drawImage(SP.band[o.c][(R.t*3+o.x|0)%2],q(o.x-5),q(o.y-21))}
   if(R.eff.bengala>0){const r=RAGGIO_B*R.s.area;g.globalAlpha=R.eff.bengala<1.5&&Math.sin(R.t*20)>0?.1:.24;g.fillStyle='#ff7a1a';ellisse(g,q(R.x),q(R.y-3),r,r*.88);g.globalAlpha=1;for(let i=0;i<8;i++){const a=i/8*TAU+R.t*2.6,s=SP.fuoco[(R.t*10+i|0)%2];g.drawImage(s,q(R.x+Math.cos(a)*r*.86-8),q(R.y-3+Math.sin(a)*r*.76-8),16,16)}}
@@ -2682,7 +2680,7 @@ function uiCollezione(){const nf=STAGE.reduce((a,s)=>a+s.figurine.length,0),K=Ob
   $('collezioneIn').innerHTML=testa_('Collezione')+`<h3 class="sez">La storia</h3><div class="lista">${STAGE.filter(s=>S.storia.includes(s.id)).map(s=>`<div class="pan nota gruppi"><b>${s.nome}</b>${s.storia.map(r=>`<p>${r}</p>`).join('')}${S.vittorie[s.id]?`<p>${s.dopo}</p>`:''}</div>`).join('')||'<div class="pan nota">Comincia con la prima partita.</div>'}</div><h3 class="sez">Figurine ${S.fig.length} di ${nf}</h3><div class="album">${STAGE.map(s=>s.figurine.map(f=>{const ok=S.fig.includes(f.id),ic=f.arma||(f.monete?'monete':'maglia');return`<div class="pan ${ok?'':'vuota'}"><div class="q">${img(ic)}</div><b>${ok?f.nome:'Da trovare'}</b><p>${ok?f.premio:f.indizio}<br>${s.nome}</p></div>`}).join('')).join('')}</div>
   <h3 class="sez">Evoluzioni segrete ${S.evo.length} di ${K.length}</h3><div class="pan nota">Ogni arma ha una compagna segreta. Portale tutte e due al livello ${MAXL}, poi apri il forziere di un mini boss.</div><div class="lista l2">${K.map(k=>{const a=ARMI[k],ok=S.evo.includes(k),disp=armaDisponibile(k)||ok,s=S.soffiate.includes(k);return`<div class="pan voce" style="grid-template-columns:40px 1fr${!ok&&!s&&disp?' auto':''}">${img(ok?k+'_e':disp?k:'lucchetto')}<div><b>${ok?a.evo.nome:disp?a.nome:'Arma bloccata'}</b><p>${ok?`${a.nome} e ${ARMI[COPPIE[k].con].nome}`:!disp?(a.costo?'Si sblocca nel negozio':'Si sblocca con una figurina'):s?`"${COPPIE[k].soffiata}"`:'Segreto da scoprire'}</p></div>${!ok&&!s&&disp?`<button class="btn" data-act="soffiata:${k}" ${S.monete<COSTO_SOFFIATA?'disabled':''} aria-label="Compra una soffiata, ${COSTO_SOFFIATA} monete">${img('segreto')}${COSTO_SOFFIATA}</button>`:''}</div>`}).join('')}</div>
   <div class="pan nota">Le soffiate costano ${COSTO_SOFFIATA} monete e sono solo indovinelli.</div>
-  <h3 class="sez">Oggetti in campo</h3><div class="pan nota">Sono nascosti per il campo, ogni volta in punti diversi: esplora per trovarli. Rompi anche le bandierine: di solito c'è una moneta, ogni tanto molto di più. Con ${BOTOLA.n} rotte in una partita si apre una botola segreta, e chi esplora lontano trova la bandierina dorata.</div><div class="lista l2">${Object.keys(BONUS).map(k=>`<div class="pan voce" style="grid-template-columns:40px 1fr">${img(k)}<div><b>${BONUS[k].nome}</b><p>${BONUS[k].testo}</p></div></div>`).join('')}</div>
+  <h3 class="sez">Oggetti in campo</h3><div class="pan nota">Rari, e solo dentro le bandierine sparse per il campo: di solito c'è una moneta, ogni tanto uno di questi. Con ${BOTOLA.n} rotte in una partita si apre una botola segreta, e chi esplora lontano trova la bandierina dorata.</div><div class="lista l2">${Object.keys(BONUS).map(k=>`<div class="pan voce" style="grid-template-columns:40px 1fr">${img(k)}<div><b>${BONUS[k].nome}</b><p>${BONUS[k].testo}</p></div></div>`).join('')}</div>
   <h3 class="sez">Rosa ${PERSONAGGI.filter(p=>!p.camp&&S.pers.includes(p.id)).length} di ${PERSONAGGI.filter(p=>!p.camp).length}, stage ${S.stage.length} di ${STAGE.length}</h3><div class="pan nota">${PERSONAGGI.filter(p=>!p.camp).map(p=>`${S.pers.includes(p.id)?'✓':'·'} ${esc(p.nome)}, ${p.ruolo.toLowerCase()}`).join('<br>')}<br>${STAGE.map(p=>`${S.stage.includes(p.id)?'✓':'·'} ${p.nome}`).join('<br>')}</div>`}
 /* ---------- calciomercato ---------- */
 let campo='ita',pacco=null;const _fotoB={},fotoBusta=k=>_fotoB[k]||(_fotoB[k]=disegnaBustina(k,1).toDataURL());
