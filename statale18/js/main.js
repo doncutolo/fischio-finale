@@ -1,7 +1,8 @@
 // Statale 18 - avvio, primi passi guidati, ciclo di gioco
 {
   const T = THREE, $ = id => document.getElementById(id); G.clock = 0; G.titleTime = 17.9;
-  const r = G.r = new T.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false; r.outputColorSpace = T.SRGBColorSpace;
+  let r; try { r = new T.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { if (!/[?&]prova\b/.test(location.search)) { $('loading').innerHTML = 'Questo browser ha la grafica 3D spenta. Nelle impostazioni attiva l’accelerazione hardware, riavvialo e riprova, oppure apri il gioco con Chrome, Edge o Firefox.'; document.querySelector('#start .bar').hidden = true; throw e; } r = { shadowMap: {}, capabilities: {}, info: { render: {} }, setPixelRatio() { }, setSize() { }, render() { } }; } G.r = r; // «?prova» fa girare il gioco senza disegnare, per controllare il collegamento
+  r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false; r.outputColorSpace = T.SRGBColorSpace;
   const scene = G.scene = new T.Scene(); scene.add(G.cam); let pr = Math.min(devicePixelRatio || 1, 2);
   const size = () => { const w = innerWidth, h = innerHeight; r.setPixelRatio(pr); r.setSize(w, h, false); G.cam.aspect = w / h; G.cam.updateProjectionMatrix(); }; addEventListener('resize', size);
 
