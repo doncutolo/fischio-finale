@@ -6,13 +6,17 @@
   const setDesk = v => { if (G.desk === v) return; G.desk = v; G.ui.desk(); };
 
   // ---------------------------------------------------------------- mouse catturato: gira la visuale senza tenere premuto
-  const lk = G.lk = { on: false, mine: false, dead: !('requestPointerLock' in Element.prototype), tries: 0, bad: 0, t: 0 };
+  const lk = G.lk = { on: false, mine: false, dead: !('requestPointerLock' in Element.prototype), bad: 0, t: 0, gest: -1e9, out: -1e9, pend: 0 };
   const want = () => G.desk && G.started && !lk.dead && (G.mode === 'walk' || G.mode === 'place') && !G.ui.busy() && !document.hidden;
-  const fail = e => { lk.pend = 0; const n = e && e.name; if (n === 'SecurityError' || n === 'NotSupportedError') lk.dead = true; if (lk.click) { lk.click = 0; if (++lk.bad >= 8 && !lk.ok) lk.dead = true; }  };
-  const ask = () => { if (lk.pend && performance.now() < lk.pend) return; lk.pend = performance.now() + 2500; lk.t = performance.now() + 650; lk.tries++; try { const p = el.requestPointerLock(); if (p && p.then) p.then(() => { lk.pend = 0; }, fail); } catch (e) { fail(e); } };
-  document.addEventListener('pointerlockerror', () => { lk.pend = 0; });
-  document.addEventListener('pointerlockchange', () => { const was = lk.on; lk.on = document.pointerLockElement === el; lk.pend = 0; if (lk.on) { lk.bad = lk.tries = lk.click = 0; lk.ok = 1; av = 0; lt = performance.now(); } else if (was && !lk.mine && want()) { lk.tries = 9; G.ui.menu(); } lk.mine = false; });
-  G.stepLock = dt => { glide(dt); const w = want(); if (w && !lk.on) { if (lk.tries < 3 && performance.now() > lk.t) ask(); } else if (!w) { if (lk.on && !lk.mine) { lk.mine = true; document.exitPointerLock(); } if (lk.tries < 9 || G.ui.busy()) lk.tries = 0; } };
+  // dopo Esc il browser rifiuta la cattura per un paio di secondi, con lo stesso errore che da' quando e' vietata del tutto:
+  // finche' non e' certo che sia vietata si continua a riprovare, altrimenti il mouse resterebbe libero per sempre
+  const fail = e => { lk.pend = 0; const now = performance.now(), m = String(e && e.message || ''); if (lk.ok && !/sandbox/i.test(m)) return; if (document.hasFocus() && now - lk.out > 3000 && now - lk.gest < 4500) lk.bad++; if (/sandbox/i.test(m) || (e && e.name === 'NotSupportedError') || lk.bad > 14) { lk.dead = true; G.ui.noLock(); } };
+  const ask = () => { const now = performance.now(); if (lk.on || now < lk.pend) return; lk.pend = now + 1500; lk.t = now + 320; lk.prom = 0; try { const p = el.requestPointerLock(); if (p && p.then) { lk.prom = 1; p.then(() => { lk.pend = 0; }, fail); } } catch (e) { fail(e); } };
+  const gesture = () => { lk.gest = performance.now(); if (want()) ask(); };
+  document.addEventListener('pointerlockerror', () => { if (!lk.prom) fail(); });
+  document.addEventListener('pointerlockchange', () => { const was = lk.on; lk.on = document.pointerLockElement === el; lk.pend = 0; if (lk.on) { lk.bad = 0; lk.ok = 1; av = 0; lt = performance.now(); } else if (was && !lk.mine) { lk.out = performance.now(); lk.gest = -1e9; if (want()) G.ui.menu(); } lk.mine = false; });
+  // ogni clic o tasto vale come permesso per qualche secondo: in quel tempo si riprova finche' il mouse e' catturato
+  G.stepLock = dt => { glide(dt); const now = performance.now(); if (want()) { if (!lk.on && now > lk.t && (now - lk.gest < 4700 || lk.free > 0)) { if (now - lk.gest >= 4700) lk.free--; ask(); } } else { if (lk.on && !lk.mine) { lk.mine = true; document.exitPointerLock(); } lk.free = 3; } };
   // lo sguardo segue il mouse senza cliccare e si muove solo se si muove il mouse. L'unica eccezione e' dove il browser vieta
   // del tutto di catturare il puntatore: li' una striscia sottile ai bordi serve a girarsi oltre la larghezza dello schermo
   const free = () => !lk.on && G.desk && G.started && (G.mode === 'walk' || G.mode === 'place') && !G.ui.busy() && !document.hidden, ed = { x: 0, y: 0, skip: 1 }; let av = 0, lt = 0;
@@ -35,7 +39,7 @@
     el = c; G.ui.desk();
     el.addEventListener('pointerdown', e => {
       G.A.init(); const x = e.clientX, y = e.clientY, m = G.mode, mouse = e.pointerType === 'mouse';
-      if ((m === 'walk' || m === 'place') && mouse) { if (!e.button) mb = 1; if (!lk.on && want()) { lk.click = 1; lk.tries = 0; ask(); } click(e.button); return; }
+      if ((m === 'walk' || m === 'place') && mouse) { if (!e.button) mb = 1; click(e.button); return; }
       try { el.setPointerCapture(e.pointerId); } catch (z) { /* puntatore sintetico */ }
       if (m === 'walk' || m === 'place') { if (!mouse && !joy.on && x < innerWidth * .5 && y > innerHeight * .42) { Object.assign(joy, { on: true, id: e.pointerId, x0: x, y0: y, x: 0, y: 0 }); G.ui.joy(joy); } else if (look.id === null) { look.id = e.pointerId; look.x = x; look.y = y; } tap = { id: e.pointerId, x, y, t: performance.now(), mv: 0 }; }
       else if (m === 'shelf') { const d = G.md, s = slotAt(x, y); if (e.button === 2) { const q = s >= 0 && d.f.s.slots[s]; if (q && q.p) G.ui.price(q.p); return; } if (d.pid != null) return; d.pid = e.pointerId; d.down = 1; d.px = x; d.py = y; d.told = 0; d.had = !!G.topBox(); place0(); if (s >= 0) { d.sel = s; G.ui.slot(d.f, s); } }
@@ -63,11 +67,12 @@
     addEventListener('pointerdown', e => setDesk(e.pointerType === 'mouse'), true); addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !G.desk && (e.movementX || e.movementY)) setDesk(true); }, true);
     let wt = 0; addEventListener('wheel', e => { if (G.ui.busy()) return; const n = performance.now(); if (n - wt < 140) return; wt = n; if (G.mode === 'place') G.rotGhost(e.deltaY < 0 ? -1 : 1); if (G.mode === 'shelf') G.nextBox(); }, { passive: true });
 
-    addEventListener('keydown', e => {
+    addEventListener('pointerup', e => { if (e.pointerType === 'mouse') setTimeout(gesture, 0); }, true); addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') gesture(); });
+    addEventListener('keydown', e => { if (e.key !== 'Escape' && !e.repeat) setTimeout(gesture, 0);
       if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return; const k = e.key.toLowerCase(), m = G.mode, move = 'wasd'.includes(k) && k.length === 1; if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (k === 'tab' || k === ' ' || k.startsWith('arrow') || k === 'enter') e.preventDefault(); if (e.repeat) return; keys[k] = 1; if (!G.started) return; G.A.init();
       if (G.ui.busy()) { keys[k] = 0; G.ui.key(k); return; } if (k === '+' || k === '-') { G.ui.sens(k === '+' ? .1 : -.1); return; }
-      if (!lk.on && want() && k !== 'escape') { lk.tries = 0; ask(); } if (m === 'walk') { if (k === 'e' || k === 'enter') doKey('E'); else if (k === 'f' || k === 'q' || k === 'r') doKey(k.toUpperCase()); else if (k === 'p' || k === 'tab') G.ui.phone(); else if (k === 'escape') G.ui.menu(); else if (k === 'k') G.ui.save(); else if (k === 'm') G.ui.friends(); else if (k === 't') { G.ui.talk(); e.preventDefault(); } return; }
+      if (m === 'walk') { if (k === 'e' || k === 'enter') doKey('E'); else if (k === 'f' || k === 'q' || k === 'r') doKey(k.toUpperCase()); else if (k === 'p' || k === 'tab') G.ui.phone(); else if (k === 'escape') G.ui.menu(); else if (k === 'k') G.ui.save(); else if (k === 'm') G.ui.friends(); else if (k === 't') { G.ui.talk(); e.preventDefault(); } return; }
       if (m === 'place') { if (k === 'e' || k === 'enter') G.confirmPlace(); if (k === 'r') G.rotGhost(1); if (k === 'q' || k === 'escape') G.cancelPlace(); return; }
       if (m === 'unbox') return; if (m === 'cash' && G.S.cs && G.S.cs.st === 'pay' && G.ui.payKey && G.ui.payKey(k)) return; if (m === 'slot' && (k === ' ' || k === 'e' || k === 'enter' || /^[123]$/.test(k))) { G.ui.slotKeys(k); return; }
       if (m === 'pump') { if (k === ' ') G.fu.hold = 1; if (k === 'e' || k === 'enter') G.fu.eur > .05 ? G.endFuel() : G.exitMode(); if (k === 'escape' || k === 'q') G.exitMode(); return; }

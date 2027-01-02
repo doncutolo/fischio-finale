@@ -129,6 +129,8 @@
     if ($('again')) $('again').onclick = () => { closeModal(); const q = modal('<div class="card"><h2>Ricominciare?</h2><p>Questa partita viene cancellata e non si può recuperare.</p><button class="btn red" id="yes">Cancella e ricomincia</button><button class="go">No, continua</button></div>'); q.querySelector('.go').onclick = closeModal; $('yes').onclick = () => { G.restart(); }; }; e.querySelector('.go').onclick = () => { G.A.tap(); closeModal(); G.save(); }; };
   $('menubtn').addEventListener('click', () => { G.A.tap(); ui.menu(); });
 
+  // dove il mouse non si puo' catturare lo si dice una volta sola, con la strada per risolvere
+  let nl = 0; ui.noLock = () => { if (nl) return; nl = 1; ui.note('Qui il mouse può uscire dallo schermo', G.net.inside() ? 'Claude non permette di bloccarlo. Premi M e apri la pagina per gli amici: lì resta dentro, e la partita viene con te.' : 'Questo browser non permette di bloccarlo. Prova con Chrome, Edge o Firefox.'); };
   // ---- salvataggio a mano
   ui.save = () => { if (G.role === 'guest') { G.do('save'); ui.toast('Chiesto a chi ospita di salvare'); return; } const ok = G.save(true), b = $('savebtn'); G.A.done(); ui.toast(ok ? 'Partita salvata' : 'Questo browser non lascia salvare: resta su questa pagina'); b.classList.remove('ok'); void b.offsetWidth; b.classList.add('ok'); }; $('savebtn').addEventListener('click', () => ui.save()); $('frbtn').addEventListener('click', () => { G.A.tap(); ui.friends(); });
 
