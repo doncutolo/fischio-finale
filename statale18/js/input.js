@@ -8,22 +8,24 @@
   // ---------------------------------------------------------------- mouse catturato: gira la visuale senza tenere premuto
   const lk = G.lk = { on: false, mine: false, dead: !('requestPointerLock' in Element.prototype), tries: 0, bad: 0, t: 0 };
   const want = () => G.desk && G.started && !lk.dead && (G.mode === 'walk' || G.mode === 'place') && !G.ui.busy() && !document.hidden;
-  const fail = e => { lk.pend = 0; const n = e && e.name; if (n === 'SecurityError' || n === 'NotSupportedError') lk.dead = true; if (lk.click) { lk.click = 0; if (++lk.bad >= 5) lk.dead = true; }  };
+  const fail = e => { lk.pend = 0; const n = e && e.name; if (n === 'SecurityError' || n === 'NotSupportedError') lk.dead = true; if (lk.click) { lk.click = 0; if (++lk.bad >= 8 && !lk.ok) lk.dead = true; }  };
   const ask = () => { if (lk.pend && performance.now() < lk.pend) return; lk.pend = performance.now() + 2500; lk.t = performance.now() + 650; lk.tries++; try { const p = el.requestPointerLock(); if (p && p.then) p.then(() => { lk.pend = 0; }, fail); } catch (e) { fail(e); } };
   document.addEventListener('pointerlockerror', () => { lk.pend = 0; });
-  document.addEventListener('pointerlockchange', () => { const was = lk.on; lk.on = document.pointerLockElement === el; lk.pend = 0; if (lk.on) { lk.bad = lk.tries = lk.click = 0; } else if (was && !lk.mine && want()) { lk.tries = 9; G.ui.menu(); } lk.mine = false; });
+  document.addEventListener('pointerlockchange', () => { const was = lk.on; lk.on = document.pointerLockElement === el; lk.pend = 0; if (lk.on) { lk.bad = lk.tries = lk.click = 0; lk.ok = 1; av = 0; lt = performance.now(); } else if (was && !lk.mine && want()) { lk.tries = 9; G.ui.menu(); } lk.mine = false; });
   G.stepLock = dt => { glide(dt); const w = want(); if (w && !lk.on) { if (lk.tries < 3 && performance.now() > lk.t) ask(); } else if (!w) { if (lk.on && !lk.mine) { lk.mine = true; document.exitPointerLock(); } if (lk.tries < 9 || G.ui.busy()) lk.tries = 0; } };
-  // lo sguardo segue il mouse sempre, senza cliccare. Dove il browser non lascia catturare il puntatore (o non ancora)
-  // si usa il suo movimento, e vicino ai bordi la visuale continua a girare da sola
-  const free = () => !lk.on && G.desk && G.started && (G.mode === 'walk' || G.mode === 'place') && !G.ui.busy() && !document.hidden, ed = { x: 0, y: 0, out: 0, skip: 1 };
+  // lo sguardo segue il mouse senza cliccare e si muove solo se si muove il mouse. L'unica eccezione e' dove il browser vieta
+  // del tutto di catturare il puntatore: li' una striscia sottile ai bordi serve a girarsi oltre la larghezza dello schermo
+  const free = () => !lk.on && G.desk && G.started && (G.mode === 'walk' || G.mode === 'place') && !G.ui.busy() && !document.hidden, ed = { x: 0, y: 0, skip: 1 }; let av = 0, lt = 0;
   const turn = (x, y) => { const s = .0021 * G.pref.sens; pl.yaw -= x * s; pl.pitch = G.clamp(pl.pitch - y * s, -1.45, 1.4); };
+  // ogni tanto il browser spara uno scatto falso isolato: si scarta, mentre un gesto veloce vero dura piu' di un evento
+  const fake = (x, y, t) => { const k = G.clamp((t - lt) / 16, 1, 6), d = Math.hypot(x, y) / k, bad = d > 60 && d > 8 * (av + 3); lt = t; av = av * .6 + Math.min(d, 200) * .4; return bad; };
   document.addEventListener('mousemove', e => {
-    const x = e.movementX, y = e.movementY; if (Math.abs(x) > 260 || Math.abs(y) > 260) return; if (lk.on) { turn(x, y); return; }
-    if (!free()) { ed.x = ed.y = 0; ed.skip = 1; return; } const W = innerWidth, H = innerHeight, a = W * .14, b = H * .12, cx = e.clientX, cy = e.clientY, btn = e.target.closest && e.target.closest('button'); const side = (v, n, m) => v < m ? -(1 - v / m) : v > n - m ? 1 - (n - v) / m : 0;
-    ed.out = 0; ed.x = btn ? 0 : G.clamp(side(cx, W, a), -1, 1); ed.y = btn ? 0 : G.clamp(side(cy, H, b), -1, 1); if (ed.skip) { ed.skip = 0; return; } turn(ed.x * x < 0 ? 0 : x, ed.y * y < 0 ? 0 : y); // tornando dal bordo la visuale non torna indietro
+    const x = e.movementX, y = e.movementY; if (lk.on) { if (!fake(x, y, e.timeStamp)) turn(x, y); return; } if (!free()) { ed.x = ed.y = 0; ed.skip = 1; return; }
+    if (lk.dead) { const W = innerWidth, H = innerHeight, side = (v, n) => { const m = n * .05; return G.clamp(v < m ? v / m - 1 : v > n - m ? 1 - (n - v) / m : 0, -1, 1); }, btn = e.target.closest && e.target.closest('button'); ed.x = btn ? 0 : side(e.clientX, W); ed.y = btn ? 0 : side(e.clientY, H); } else ed.x = ed.y = 0;
+    if (ed.skip) { ed.skip = 0; lt = e.timeStamp; return; } if (!fake(x, y, e.timeStamp)) turn(ed.x * x < 0 ? 0 : x, ed.y * y < 0 ? 0 : y);
   });
-  document.documentElement.addEventListener('mouseleave', () => { ed.out = .9; ed.skip = 1; });
-  const glide = dt => { if (!free()) { ed.x = ed.y = 0; return; } if (ed.out > 0 && (ed.out -= dt) <= 0) { ed.x = ed.y = 0; return; } if (ed.x || ed.y) { const s = G.pref.sens * dt; pl.yaw -= ed.x * Math.abs(ed.x) * 3 * s; pl.pitch = G.clamp(pl.pitch - ed.y * Math.abs(ed.y) * 1.3 * s, -1.45, 1.4); } };
+  const still = () => { ed.x = ed.y = 0; ed.skip = 1; }; document.documentElement.addEventListener('mouseleave', still); addEventListener('blur', still);
+  const glide = dt => { if (!lk.dead || !free()) { ed.x = ed.y = 0; return; } if (ed.x || ed.y) { pl.yaw -= ed.x * 1.7 * dt; pl.pitch = G.clamp(pl.pitch - ed.y * .8 * dt, -1.45, 1.4); } };
 
   // ---------------------------------------------------------------- azioni con un tasto
   const doKey = k => { const i = acts.findIndex(a => a.key === k); if (i >= 0) G.doAct(i); return i >= 0; };
@@ -65,7 +67,7 @@
       if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return; const k = e.key.toLowerCase(), m = G.mode, move = 'wasd'.includes(k) && k.length === 1; if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (k === 'tab' || k === ' ' || k.startsWith('arrow') || k === 'enter') e.preventDefault(); if (e.repeat) return; keys[k] = 1; if (!G.started) return; G.A.init();
       if (G.ui.busy()) { keys[k] = 0; G.ui.key(k); return; } if (k === '+' || k === '-') { G.ui.sens(k === '+' ? .1 : -.1); return; }
-      if (!lk.on && want() && lk.tries > 2) lk.tries = 2; if (m === 'walk') { if (k === 'e' || k === 'enter') doKey('E'); else if (k === 'f' || k === 'q' || k === 'r') doKey(k.toUpperCase()); else if (k === 'p' || k === 'tab') G.ui.phone(); else if (k === 'escape') G.ui.menu(); else if (k === 'k') G.ui.save(); else if (k === 'm') G.ui.friends(); else if (k === 't') { G.ui.talk(); e.preventDefault(); } return; }
+      if (!lk.on && want() && k !== 'escape') { lk.tries = 0; ask(); } if (m === 'walk') { if (k === 'e' || k === 'enter') doKey('E'); else if (k === 'f' || k === 'q' || k === 'r') doKey(k.toUpperCase()); else if (k === 'p' || k === 'tab') G.ui.phone(); else if (k === 'escape') G.ui.menu(); else if (k === 'k') G.ui.save(); else if (k === 'm') G.ui.friends(); else if (k === 't') { G.ui.talk(); e.preventDefault(); } return; }
       if (m === 'place') { if (k === 'e' || k === 'enter') G.confirmPlace(); if (k === 'r') G.rotGhost(1); if (k === 'q' || k === 'escape') G.cancelPlace(); return; }
       if (m === 'unbox') return; if (m === 'cash' && G.S.cs && G.S.cs.st === 'pay' && G.ui.payKey && G.ui.payKey(k)) return; if (m === 'slot' && (k === ' ' || k === 'e' || k === 'enter' || /^[123]$/.test(k))) { G.ui.slotKeys(k); return; }
       if (m === 'pump') { if (k === ' ') G.fu.hold = 1; if (k === 'e' || k === 'enter') G.fu.eur > .05 ? G.endFuel() : G.exitMode(); if (k === 'escape' || k === 'q') G.exitMode(); return; }
