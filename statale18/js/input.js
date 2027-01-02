@@ -64,7 +64,7 @@
     addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return; const k = e.key.toLowerCase(), m = G.mode, move = 'wasd'.includes(k) && k.length === 1; if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (k === 'tab' || k === ' ' || k.startsWith('arrow') || k === 'enter') e.preventDefault(); if (e.repeat) return; keys[k] = 1; if (!G.started) return; G.A.init();
-      if (G.ui.busy()) { keys[k] = 0; G.ui.key(k); return; }
+      if (G.ui.busy()) { keys[k] = 0; G.ui.key(k); return; } if (k === '+' || k === '-') { G.ui.sens(k === '+' ? .1 : -.1); return; }
       if (!lk.on && want() && lk.tries > 2) lk.tries = 2; if (m === 'walk') { if (k === 'e' || k === 'enter') doKey('E'); else if (k === 'f' || k === 'q' || k === 'r') doKey(k.toUpperCase()); else if (k === 'p' || k === 'tab') G.ui.phone(); else if (k === 'escape') G.ui.menu(); else if (k === 'k') G.ui.save(); else if (k === 'm') G.ui.friends(); else if (k === 't') { G.ui.talk(); e.preventDefault(); } return; }
       if (m === 'place') { if (k === 'e' || k === 'enter') G.confirmPlace(); if (k === 'r') G.rotGhost(1); if (k === 'q' || k === 'escape') G.cancelPlace(); return; }
       if (m === 'unbox') return; if (m === 'cash' && G.S.cs && G.S.cs.st === 'pay' && G.ui.payKey && G.ui.payKey(k)) return; if (m === 'slot' && (k === ' ' || k === 'e' || k === 'enter' || /^[123]$/.test(k))) { G.ui.slotKeys(k); return; }
