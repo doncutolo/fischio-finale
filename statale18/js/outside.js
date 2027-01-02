@@ -2,7 +2,7 @@
 // I giocatori si trovano tramite centralini MQTT pubblici, poi si collegano direttamente (WebRTC); dove la rete non lo
 // permette i pacchetti passano dal centralino. Ogni pacchetto e' completo e numerato: doppioni e ritardatari si scartano.
 {
-  const HUBS = window.__hubs || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], STUN = window.__hubs ? [] : [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }], te = new TextEncoder(), td = new TextDecoder(), wait = ms => new Promise(r => setTimeout(r, ms));
+  const HUBS = window.__hubs || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'], STUN = window.__hubs ? [] : [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }], te = new TextEncoder(), td = new TextDecoder(), wait = ms => new Promise(r => setTimeout(r, ms));
   // client MQTT 3.1.1 ridotto all'osso: un abbonamento, pubblicazioni senza conferma
   const hub = (url, topic, onMsg, onReady) => {
     let ws = null, ready = false, closed = false, buf = new Uint8Array(0), ping = 0, again = 0, delay = 700, alive = 0; const str = s => { const b = te.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
