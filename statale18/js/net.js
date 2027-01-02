@@ -95,7 +95,7 @@
   N.state = () => ({ on: !!room && (!!H || (C && C.ready === 2)), host: !!H, code, busy, err, want, hostName, hint: inside() ? 'Il codice di qui vale solo fra account Claude invitati a questa pagina.' : '', list: room ? [{ n: G.pref.nick || 'Tu', c: H ? HC[0] : HC[(+String(G.ME).slice(1) || 2) - 1], me: 1, host: !!H }, ...[...pals.values()].map(a => ({ n: a.name, c: a.c, host: a.pid === 'me' }))] : [] });
   N.invite = () => { const u = inside() ? PAGE : location.href.split('#')[0] + '#' + code; return `Vieni nel mio negozio su Statale 18: ${u}${inside() ? ` e premi «Entra nel negozio di un amico», codice ${code}` : ''}`; };
   N.boot = () => { if (inside()) window.claude.use('room').catch(() => { }); const m = /^#([A-Za-z0-9]{4})$/.exec(location.hash); if (m) { want = m[1].toUpperCase(); G.ui.friends(); } };
-  // a scheda nascosta il negozio di chi ospita va avanti lo stesso
-  setInterval(() => { if (!document.hidden || !H || !H.guests.size || G.frozen) return; for (let i = 0; i < 20; i++) G.tick(.05); }, 1000);
+  // a scheda nascosta il browser smette di disegnare: in compagnia il gioco va avanti lo stesso, a orologio
+  let wd = performance.now(); setInterval(() => { const now = performance.now(), on = room && !G.frozen && (C ? C.ready === 2 : H && H.guests.size); if (!on || now - (G.raf || 0) < 450) { wd = now; return; } const n = Math.min(30, Math.round((now - wd) / 50)); wd = now; for (let i = 0; i < n; i++) G.tick(.05); }, 200);
   N._ = { get H() { return H; }, get C() { return C; }, get room() { return room; } };
 }
